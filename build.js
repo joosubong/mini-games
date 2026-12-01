@@ -26,7 +26,7 @@ for (const g of games) {
   }
   if (g.slug && !/^[a-zA-Z0-9-]+$/.test(g.slug)) errors.push(`${where}: slug 는 영문, 숫자, - 만 가능`);
   if (seen.has(g.slug)) errors.push(`${where}: slug 중복`);
-  if (['about', 'privacy', 'index', 'sitemap', 'robots', 'games'].includes(g.slug)) errors.push(`${where}: 쓸 수 없는 slug`);
+  if (['about', 'privacy', 'terms', 'index', 'sitemap', 'robots', 'games'].includes(g.slug)) errors.push(`${where}: 쓸 수 없는 slug`);
   seen.add(g.slug);
   if (g.status && !(g.status in STATUS_CLASS)) errors.push(`${where}: status 는 ${Object.keys(STATUS_CLASS).join(', ')} 중 하나`);
   if (g.slug && !fs.existsSync(path.join(ROOT, 'games', g.slug, 'game.html'))) errors.push(`${where}: games/${g.slug}/game.html 없음`);
@@ -183,7 +183,7 @@ function mailScript() {
 
 function footer(base) {
   const mail = mailOn ? ` · ${mailLink('문의')}` : '';
-  return `<footer>만든 사람: ${esc(config.author)} · <a href="${base}about.html">소개</a> · <a href="${base}privacy.html">개인정보처리방침</a>${mail}</footer>`;
+  return `<footer>만든 사람: ${esc(config.author)} · <a href="${base}about.html">소개</a> · <a href="${base}privacy.html">개인정보처리방침</a> · <a href="${base}terms.html">이용약관</a>${mail}</footer>`;
 }
 
 // 공통 머리말 (목록 페이지 말고 나머지 페이지 맨 위)
@@ -352,7 +352,7 @@ function buildRedirect(g) {
 `);
 }
 
-// ---------- 소개, 개인정보처리방침 ----------
+// ---------- 소개, 개인정보처리방침, 이용약관 ----------
 // 원본 안의 <!-- if:ads --> ... <!-- endif --> 와 <!-- if:analytics --> ... <!-- endif --> 는 설정이 켜졌을 때만 남긴다
 function applyIf(html) {
   const flags = { ads: adsOn, analytics: !!config.analyticsToken };
@@ -380,6 +380,7 @@ function buildSeo() {
     ...games.map(g => ({ loc: `${siteUrl}games/${g.slug}/`, lastmod: g.date })),
     { loc: `${siteUrl}about.html` },
     { loc: `${siteUrl}privacy.html` },
+    { loc: `${siteUrl}terms.html` },
   ];
   write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -399,5 +400,6 @@ games.forEach(buildGame);
 games.forEach(buildRedirect);
 buildPage('about.html', '소개');
 buildPage('privacy.html', '개인정보처리방침');
+buildPage('terms.html', '이용약관');
 buildSeo();
 console.log(`완료: 게임 ${games.length}개 -> docs/`);
