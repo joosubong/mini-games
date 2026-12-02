@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>테트리스팡 3</title>
+<style>
+html,body{margin:0;height:100%;background:#7a5a48;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;margin:0 auto}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// ===== 설정 (여기 숫자 바꿔가며 테스트) =====
+const COLS = 8;             // 가로 칸
+const ROWS = 14;            // 세로 칸
+const NUM_COLORS = 5;       // 색 개수 (줄이면 쉬워짐)
+const MATCH = 3;            // 몇 개 이상 붙으면 터지는지 (옆, 위아래로 붙은 것만)
+const FALL_SPEED = 1.5;     // 처음 떨어지는 빠르기 (1초에 몇 칸)
+const SPEED_UP = 0.03;      // 블록 하나 놓을 때마다 빨라지는 양
+const MAX_SPEED = 6;        // 가장 빠른 빠르기
+const LOCK_DELAY = 0.5;     // 바닥에 닿고 굳기까지 시간(초), 그동안 좌우로 옮길 수 있음
+const TAP_MOVE = 24;        // 이만큼 안 움직이고 떼면 톡(돌리기)으로 봄
+const SWIPE_DOWN = 90;      // 아래로 이만큼 쓸면 바로 떨어뜨리기
+
+const COLORS = ['#e8262b','#f58a1f','#f5d61b','#2fcf3a','#1f4fd8','#d61fd8'];
+
+// ===== 화면 배치 =====
+const W = 720, H = 1280;
+const CELL = 66;
+const BX = (W - COLS * CELL) / 2, BY = 290; // 판 왼쪽 위 (가운데 정렬)
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+function resize(){
+  const s = Math.min(innerWidth / W, innerHeight / H);
+  cv.style.width = W * s + 'px';
+  cv.style.height = H * s + 'px';
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener('resize', resize);
+resize();
+
+// ===== 상태 =====
+// piece: 2x2 뭉치 색 [왼위, 오위, 왼아래, 오아래], px, py: 뭉치 왼쪽 위 칸
+let grid, piece, next, px, py, state, score, turn, popped, chain, maxChain, popT, floats, fallT, lockT, best = 0;
+let dragging = false, moved = false, dragStartX = 0, dragStartY = 0, dragStartPx = 0;
+
+function rndColor(){ return Math.floor(Math.random() * NUM_COLORS); }
+function rndPiece(){ return [rndColor(), rndColor(), rndColor(), rndColor()]; }
+function cellX(c){ return BX + c * CELL; }
+function cellY(r){ return BY + r * CELL; }
+function speed(){ return Math.min(MAX_SPEED, FALL_SPEED + turn * SPEED_UP); }
+
+function newGame(){
+  grid = [];
+  for (let r = 0; r < ROWS; r++){ grid.push(new Array(COLS).fill(null)); }
+  score = 0; turn = 0; popped = 0; chain = 0; maxChain = 0; popT = 0; floats = [];
+  dragging = false;
+  next = rndPiece();
+  newPiece();
+}
+
+// 맨 위 가운데에서 새 뭉치 시작. 자리가 막혀 있으면 게임 오버
+function newPiece(){
+  piece = next;
+  next = rndPiece();
+  px = Math.floor((COLS - 2) / 2); py = 0;
+  fallT = 0; lockT = 0;
+  if (!canPlace(px, py)){ piece = null; gameOver(); return; }
+  state = 'play';
+}
+
+// 뭉치를 (x, y) 에 둘 수 있는지
+function canPlace(x, y){
+  if (x < 0 || x + 1 >= COLS || y < 0 || y + 1 >= ROWS) return false;
+  return !grid[y][x] && !grid[y][x + 1] && !grid[y + 1][x] && !grid[y + 1][x + 1];
+}
+
+// 시계 방향 90도 돌리기
+function rotate(){
+  if (state !== 'play') return;
+  const [a, b, c, d] = piece;
+  piece = [c, a, d, b];
+}
+
+// 좌우로 한 칸씩, 막히면 거기서 멈춤
+function moveTo(target){
+  if (state !== 'play') return;
+  while (px < target && canPlace(px + 1, py)) px++;
+  while (px > target && canPlace(px - 1, py)) px--;
+}
+
+// 바로 뚝 떨어뜨리기
+function hardDrop(){
+  if (state !== 'play') return;
+  while (canPlace(px, py + 1)) py++;
+  lockPiece();
+}
+
+// 판에 놓은 뒤 상자마다 따로, 아래 빈 칸이 없을 때까지 떨어진다
+function lockPiece(){
+  dragging = false;
+  const put = (r, c, color) => { grid[r][c] = { color: color, y: r, vy: 0, pop: false }; };
+  put(py, px, piece[0]);
+  put(py, px + 1, piece[1]);
+  put(py + 1, px, piece[2]);
+  put(py + 1, px + 1, piece[3]);
+  piece = null;
+  applyGravity();
+  turn++; chain = 0;
+  state = 'falling';
+}
+
+function findGroups(){
+  const seen = grid.map(row => row.map(() => false));
+  const groups = [];
+  for (let r = 0; r < ROWS; r++){
+    for (let c = 0; c < COLS; c++){
+      if (!grid[r][c] || seen[r][c]) continue;
+      const col = grid[r][c].color;
+      const stack = [[r, c]], g = [];
+      seen[r][c] = true;
+      while (stack.length){
+        const [y, x] = stack.pop();
+        g.push([y, x]);
+        [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dy, dx]) => {
+          const ny = y + dy, nx = x + dx;
+          if (ny < 0 || ny >= ROWS || nx < 0 || nx >= COLS) return;
+          if (seen[ny][nx] || !grid[ny][nx] || grid[ny][nx].color !== col) return;
+          seen[ny][nx] = true;
+          stack.push([ny, nx]);
+        });
+      }
+      if (g.length >= MATCH) groups.push(g);
+    }
+  }
+  return groups;
+}
+
+function resolve(){
+  const groups = findGroups();
+  if (groups.length){
+    chain++;
+    maxChain = Math.max(maxChain, chain);
+    groups.forEach(g => {
+      let sx = 0, sy = 0;
+      g.forEach(([r, c]) => { grid[r][c].pop = true; sx += cellX(c); sy += cellY(r); });
+      const gain = (g.length * 10 + (g.length - MATCH) * 20) * chain;
+      score += gain;
+      popped += g.length;
+      floats.push({ x: sx / g.length + CELL / 2, y: sy / g.length + CELL / 2, text: '+' + gain + (chain > 1 ? '  x' + chain : ''), t: 0 });
+    });
+    state = 'popping'; popT = 0;
+  } else {
+    newPiece();
+  }
+}
+
+// 터진 뒤에는 칸마다 따로 떨어져서 빈 칸이 메워진다
+function applyGravity(){
+  for (let c = 0; c < COLS; c++){
+    let w = ROWS - 1;
+    for (let r = ROWS - 1; r >= 0; r--){
+      const b = grid[r][c];
+      if (!b) continue;
+      if (r !== w){ grid[w][c] = b; grid[r][c] = null; }
+      w--;
+    }
+  }
+}
+
+function gameOver(){
+  state = 'over';
+  dragging = false;
+  best = Math.max(best, score);
+}
+
+// ===== 입력 =====
+// 톡 = 돌리기, 좌우로 끌기 = 이동, 아래로 휙 = 바로 떨어뜨리기
+function toGame(e){
+  const rect = cv.getBoundingClientRect();
+  return { x: (e.clientX - rect.left) / rect.width * W, y: (e.clientY - rect.top) / rect.height * H };
+}
+
+cv.addEventListener('pointerdown', e => {
+  if (state === 'over'){ newGame(); return; }
+  if (state !== 'play') return;
+  const p = toGame(e);
+  dragging = true; moved = false;
+  dragStartX = p.x; dragStartY = p.y; dragStartPx = px;
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', e => {
+  if (!dragging || state !== 'play') return;
+  const p = toGame(e);
+  const dx = p.x - dragStartX, dy = p.y - dragStartY;
+  if (Math.abs(dx) > TAP_MOVE || Math.abs(dy) > TAP_MOVE) moved = true;
+  if (dy > SWIPE_DOWN && dy > Math.abs(dx)){ hardDrop(); return; }
+  moveTo(dragStartPx + Math.round(dx / CELL));
+});
+cv.addEventListener('pointerup', () => {
+  if (!dragging) return;
+  dragging = false;
+  if (!moved) rotate();
+});
+cv.addEventListener('pointercancel', () => { dragging = false; });
+addEventListener('keydown', e => {
+  if (state !== 'play') return;
+  if (e.code === 'ArrowLeft') moveTo(px - 1);
+  else if (e.code === 'ArrowRight') moveTo(px + 1);
+  else if (e.code === 'ArrowUp') rotate();
+  else if (e.code === 'ArrowDown'){ if (canPlace(px, py + 1)){ py++; fallT = 0; } }
+  else if (e.code === 'Space') hardDrop();
+});
+
+// ===== 업데이트 =====
+function update(dt){
+  if (state === 'play'){
+    if (canPlace(px, py + 1)){
+      // 천천히 한 칸씩 떨어짐
+      lockT = 0;
+      fallT += dt;
+      const step = 1 / speed();
+      while (fallT >= step && canPlace(px, py + 1)){ py++; fallT -= step; }
+    } else {
+      // 닿고 나서 잠깐 기다렸다 굳음
+      fallT = 0;
+      lockT += dt;
+      if (lockT >= LOCK_DELAY) lockPiece();
+    }
+  } else if (state === 'falling'){
+    let moving = false;
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+      const b = grid[r][c];
+      if (!b) continue;
+      if (b.y < r){
+        b.vy += 60 * dt;
+        b.y = Math.min(r, b.y + b.vy * dt);
+        moving = true;
+      } else { b.y = r; b.vy = 0; }
+    }
+    if (!moving) resolve();
+  } else if (state === 'popping'){
+    popT += dt;
+    if (popT >= 0.35){
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+        if (grid[r][c] && grid[r][c].pop) grid[r][c] = null;
+      }
+      applyGravity();
+      state = 'falling';
+    }
+  }
+  floats.forEach(f => f.t += dt);
+  floats = floats.filter(f => f.t < 1);
+}
+
+// ===== 그리기 =====
+function shade(hex, k){
+  const n = parseInt(hex.slice(1), 16);
+  const f = v => Math.max(0, Math.min(255, Math.round(v * k)));
+  return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')';
+}
+function rr(x, y, w, h, r){
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+}
+function drawBox(x, y, colorIdx, s, alpha){
+  const col = COLORS[colorIdx];
+  const size = (CELL - 10) * s;
+  const cx = x + CELL / 2, cy = y + CELL / 2;
+  const bx = cx - size / 2, by = cy - size / 2;
+  ctx.globalAlpha = alpha;
+  rr(bx - 3, by - 3, size + 6, size + 6, 12); ctx.fillStyle = '#fff'; ctx.fill();
+  rr(bx, by, size, size, 10); ctx.fillStyle = col; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = shade(col, 0.6); ctx.stroke();
+  // 윗부분 하이라이트
+  rr(bx + 5, by + 4, size - 10, size * 0.3, 6); ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fill();
+  // X 표시
+  const m = size * 0.28;
+  ctx.strokeStyle = shade(col, 0.65); ctx.lineWidth = size * 0.14; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(bx + m, by + m); ctx.lineTo(bx + size - m, by + size - m);
+  ctx.moveTo(bx + size - m, by + m); ctx.lineTo(bx + m, by + size - m);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+function statBox(x, y, label, val){
+  rr(x, y, 170, 72, 12); ctx.fillStyle = '#2f7fd8'; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#1b5aa8'; ctx.stroke();
+  ctx.fillStyle = '#d9ecff'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText(label, x + 14, y + 44);
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 40px sans-serif'; ctx.textAlign = 'right';
+  ctx.fillText(val, x + 158, y + 52);
+}
+
+function draw(){
+  ctx.fillStyle = '#7a5a48'; ctx.fillRect(0, 0, W, H);
+
+  // 상단 HUD
+  rr(12, 12, W - 24, 215, 14); ctx.fillStyle = '#a9dcf5'; ctx.fill();
+  statBox(30, 30, '블록', turn);
+  statBox(30, 115, '콤보', maxChain);
+  statBox(W - 200, 30, '터짐', popped);
+  statBox(W - 200, 115, '최고', best);
+
+  rr(220, 0, 280, 112, 18); ctx.fillStyle = '#9b3fe0'; ctx.fill();
+  rr(232, 10, 256, 86, 14); ctx.fillStyle = '#c98af5'; ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 56px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(score, W / 2, 75);
+
+  // 다음 블록
+  rr(270, 120, 180, 107, 14); ctx.fillStyle = '#9b3fe0'; ctx.fill();
+  rr(282, 128, 156, 91, 12); ctx.fillStyle = '#efe3ff'; ctx.fill();
+  ctx.fillStyle = '#5a3a8a'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('다음', 318, 180);
+  const n = 38;
+  next.forEach((col, i) => {
+    const cx = 372 + (i % 2) * n, cy = 155 + Math.floor(i / 2) * n;
+    drawBox(cx - CELL / 2, cy - CELL / 2, col, 0.62, 1);
+  });
+
+  // 도움말
+  ctx.fillStyle = '#fff'; ctx.font = '17px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('톡 = 돌리기   |   좌우로 끌기 = 이동   |   아래로 휙 = 바로 떨어뜨리기', W / 2, 260);
+
+  // 판
+  rr(BX - 18, BY - 12, COLS * CELL + 36, ROWS * CELL + 24, 16); ctx.fillStyle = '#1f6fe0'; ctx.fill();
+  rr(BX - 8, BY - 4, COLS * CELL + 16, ROWS * CELL + 8, 10); ctx.fillStyle = '#a5d8f5'; ctx.fill();
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+    rr(cellX(c) + 3, cellY(r) + 3, CELL - 6, CELL - 6, 8);
+    ctx.fillStyle = (r + c) % 2 ? '#7cc3ee' : '#6bb2e0'; ctx.fill();
+  }
+
+  // 같은 색 붙어있는 것 묶음 표시
+  const settled = (r, c) => grid[r][c] && grid[r][c].y === r && !grid[r][c].pop;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+    if (!settled(r, c)) continue;
+    const col = COLORS[grid[r][c].color];
+    if (c + 1 < COLS && settled(r, c + 1) && grid[r][c + 1].color === grid[r][c].color){
+      rr(cellX(c) + 1, cellY(r) + 1, CELL * 2 - 2, CELL - 2, 12); ctx.fillStyle = shade(col, 0.45); ctx.fill();
+    }
+    if (r + 1 < ROWS && settled(r + 1, c) && grid[r + 1][c].color === grid[r][c].color){
+      rr(cellX(c) + 1, cellY(r) + 1, CELL - 2, CELL * 2 - 2, 12); ctx.fillStyle = shade(col, 0.45); ctx.fill();
+    }
+  }
+
+  // 판 위 상자
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+    const b = grid[r][c];
+    if (!b) continue;
+    let s = 0.92, a = 1;
+    if (b.pop){
+      const t = popT / 0.35;
+      s = 0.92 + Math.sin(t * Math.PI) * 0.25 - t * 0.9;
+      a = 1 - t;
+      if (s < 0.05) continue;
+    }
+    drawBox(cellX(c), BY + b.y * CELL, b.color, s, a);
+  }
+
+  // 떨어지는 뭉치
+  if (piece && state === 'play'){
+    drawBox(cellX(px), cellY(py), piece[0], 0.92, 1);
+    drawBox(cellX(px + 1), cellY(py), piece[1], 0.92, 1);
+    drawBox(cellX(px), cellY(py + 1), piece[2], 0.92, 1);
+    drawBox(cellX(px + 1), cellY(py + 1), piece[3], 0.92, 1);
+  }
+
+  // 점수 글자
+  floats.forEach(f => {
+    ctx.globalAlpha = 1 - f.t;
+    ctx.font = 'bold 34px sans-serif'; ctx.textAlign = 'center';
+    ctx.lineWidth = 6; ctx.strokeStyle = '#333';
+    ctx.strokeText(f.text, f.x, f.y - f.t * 60);
+    ctx.fillStyle = '#fff'; ctx.fillText(f.text, f.x, f.y - f.t * 60);
+    ctx.globalAlpha = 1;
+  });
+
+  // 게임 오버
+  if (state === 'over'){
+    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+    ctx.font = 'bold 72px sans-serif'; ctx.fillText('게임 오버', W / 2, H / 2 - 60);
+    ctx.font = 'bold 40px sans-serif'; ctx.fillText('점수 ' + score, W / 2, H / 2 + 10);
+    ctx.font = '28px sans-serif'; ctx.fillText('터치해서 다시 시작', W / 2, H / 2 + 80);
+  }
+}
+
+// ===== 루프 =====
+let last = performance.now();
+function loop(now){
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+newGame();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
