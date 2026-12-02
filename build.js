@@ -7,6 +7,7 @@ const path = require('path');
 const ROOT = __dirname;
 const OUT = path.join(ROOT, 'docs');
 const STATUS_CLASS = { '진행 중': '', '실험 중': 'try', '접은 아이디어': 'old' };
+const STATUS_ORDER = Object.keys(STATUS_CLASS);
 
 // ---------- 읽기, 검사 ----------
 const readJson = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
@@ -17,17 +18,22 @@ const games = allGames.filter(g => !g.hidden);
 const hiddenGames = allGames.filter(g => g.hidden);
 const siteUrl = config.siteUrl.endsWith('/') ? config.siteUrl : config.siteUrl + '/';
 
+const categories = config.categories || [];
 const errors = [];
+for (const c of categories) {
+  if (!c || !/^[a-z0-9-]+$/.test(c.key || '') || !c.name) errors.push('config.json categories: [{ key(영문 소문자, 숫자, -), name }] 목록');
+}
 const seen = new Set();
 for (const g of games) {
   const where = `games.json "${g.slug || g.title || '?'}"`;
-  for (const k of ['slug', 'title', 'status', 'section', 'summary', 'date']) {
+  for (const k of ['slug', 'title', 'status', 'category', 'summary', 'date']) {
     if (!g[k]) errors.push(`${where}: ${k} 가 비어 있음`);
   }
   if (g.slug && !/^[a-zA-Z0-9-]+$/.test(g.slug)) errors.push(`${where}: slug 는 영문, 숫자, - 만 가능`);
   if (seen.has(g.slug)) errors.push(`${where}: slug 중복`);
-  if (['about', 'privacy', 'terms', 'index', 'sitemap', 'robots', 'games'].includes(g.slug)) errors.push(`${where}: 쓸 수 없는 slug`);
+  if (['about', 'privacy', 'terms', 'index', 'sitemap', 'robots', 'games', 'category'].includes(g.slug)) errors.push(`${where}: 쓸 수 없는 slug`);
   seen.add(g.slug);
+  if (g.category && !categories.some(c => c.key === g.category)) errors.push(`${where}: category 는 config.json categories 의 key 중 하나`);
   if (g.status && !(g.status in STATUS_CLASS)) errors.push(`${where}: status 는 ${Object.keys(STATUS_CLASS).join(', ')} 중 하나`);
   if (g.slug && !fs.existsSync(path.join(ROOT, 'games', g.slug, 'game.html'))) errors.push(`${where}: games/${g.slug}/game.html 없음`);
   if ('ranking' in g && typeof g.ranking !== 'boolean') errors.push(`${where}: ranking 은 true 또는 false`);
@@ -120,6 +126,13 @@ a.sq{aspect-ratio:5/4;min-height:max-content;display:flex;flex-direction:column;
 .ad{margin:20px 0;min-height:100px;text-align:center}
 footer{margin-top:28px;font-size:13px;color:var(--sub)}
 footer a{color:var(--sub)}
+.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+a.cat{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px;text-align:center}
+.cat .name{font-size:24px}
+.cat svg{flex:1;width:100%;min-height:0}
+.cnt{font-size:14px;color:var(--sub);margin-top:-4px}
+.head svg{width:44px;height:44px;flex:none}
+@media (max-width:480px){.cat .name{font-size:19px}a.cat{padding:10px;gap:4px}.cnt{font-size:12px}}
 @media (max-width:480px){.sq .name{font-size:17px}.sub{font-size:12px}a.sq{padding:12px}.tag{font-size:12px;padding:2px 8px}}
 @media (prefers-reduced-motion:reduce){a.card{transition:none}}`;
 
@@ -203,10 +216,48 @@ ${analytics()}
 `.replace(/\n{2,}/g, '\n');
 }
 
+// ---------- 분류 그림 (인라인 SVG) ----------
+const CAT_ICON = {
+  // 빨간 사과 + 초록 애벌레
+  nyamnyam: `<ellipse cx="38" cy="50" rx="21" ry="24" fill="#e8453c"/><ellipse cx="58" cy="50" rx="21" ry="24" fill="#e8453c"/>
+<ellipse cx="36" cy="42" rx="5" ry="8" fill="#fff" opacity=".4" transform="rotate(20 36 42)"/>
+<path d="M48 28 L51 14" stroke="#6b4a2e" stroke-width="4" stroke-linecap="round"/>
+<ellipse cx="61" cy="17" rx="10" ry="5" fill="#4fa33a" transform="rotate(-25 61 17)"/>
+<circle cx="24" cy="84" r="8" fill="#5db04a"/><circle cx="38" cy="83" r="9.5" fill="#7cc36a"/><circle cx="54" cy="82" r="10" fill="#5db04a"/>
+<path d="M70 66 L66 56 M80 66 L84 56" stroke="#4a3426" stroke-width="2.5" stroke-linecap="round"/>
+<circle cx="75" cy="77" r="13" fill="#7cc36a"/>
+<circle cx="70" cy="74" r="3.6" fill="#fff"/><circle cx="80" cy="74" r="3.6" fill="#fff"/>
+<circle cx="70.6" cy="74.6" r="1.8" fill="#2a2018"/><circle cx="80.6" cy="74.6" r="1.8" fill="#2a2018"/>
+<path d="M70 81 Q75 86 80 81" stroke="#2a2018" stroke-width="2" fill="none" stroke-linecap="round"/>
+<circle cx="66" cy="80" r="2.4" fill="#ff9fb0" opacity=".8"/><circle cx="84" cy="80" r="2.4" fill="#ff9fb0" opacity=".8"/>`,
+  // 색깔 블록 위에 큰 숫자 10
+  'push-to-10': `${[['#ff9a8a', '#ffd166', '#8fd18a'], ['#7cc3ee', '#c9a0f0', '#ff9a8a'], ['#ffd166', '#8fd18a', '#7cc3ee']]
+    .map((row, r) => row.map((c, i) => `<rect x="${6 + i * 30}" y="${6 + r * 30}" width="27" height="27" rx="7" fill="${c}"/>`).join('')).join('\n')}
+<text x="50" y="68" text-anchor="middle" font-family="Jua,sans-serif" font-size="54" fill="#fff" stroke="#4a3426" stroke-width="6" paint-order="stroke" stroke-linejoin="round">10</text>`,
+  // 빨간 기둥형 우체통
+  'post-office': `<rect x="28" y="86" width="44" height="10" rx="4" fill="#7a1a14"/>
+<rect x="33" y="34" width="34" height="54" fill="#e2312b"/>
+<path d="M31 36 Q31 12 50 12 Q69 12 69 36 Z" fill="#e2312b"/>
+<circle cx="50" cy="10" r="3.5" fill="#b8231e"/>
+<rect x="29" y="33" width="42" height="7" rx="3.5" fill="#b8231e"/>
+<rect x="39" y="46" width="22" height="6" rx="3" fill="#3a1a14"/>
+<rect x="41" y="60" width="18" height="14" rx="3" fill="#fdf3e1"/>
+<path d="M44 65 H56 M44 69 H53" stroke="#b8231e" stroke-width="1.8" stroke-linecap="round"/>
+<rect x="36" y="38" width="4" height="46" rx="2" fill="#fff" opacity=".3"/>`,
+  // 색깔 상자 4개를 2x2로
+  tetrispang: [['#e8262b', 12, 12], ['#f5d61b', 52, 12], ['#2fcf3a', 12, 52], ['#1f4fd8', 52, 52]]
+    .map(([c, x, y]) => `<rect x="${x - 2}" y="${y - 2}" width="40" height="40" rx="10" fill="#fff"/><rect x="${x}" y="${y}" width="36" height="36" rx="8" fill="${c}"/>` +
+      `<rect x="${x + 4}" y="${y + 3}" width="28" height="9" rx="4" fill="#fff" opacity=".35"/>` +
+      `<path d="M${x + 11} ${y + 13} L${x + 25} ${y + 27} M${x + 25} ${y + 13} L${x + 11} ${y + 27}" stroke="#000" stroke-opacity=".28" stroke-width="5" stroke-linecap="round"/>`).join('\n'),
+};
+const catIcon = key => CAT_ICON[key] ? `<svg viewBox="0 0 100 100" aria-hidden="true">${CAT_ICON[key]}</svg>` : '';
+const catPath = key => `category/${key}/`;
+const catOf = g => categories.find(c => c.key === g.category);
+
 // ---------- 목록 페이지 ----------
-function card(g, layout) {
+function card(g, layout, base = '') {
   const tag = `<span class="tag${STATUS_CLASS[g.status] ? ' ' + STATUS_CLASS[g.status] : ''}">${esc(g.status)}</span>`;
-  const href = `games/${g.slug}/`;
+  const href = `${base}games/${g.slug}/`;
   if (layout === 'list') {
     return `    <a class="card" href="${href}">
       <div class="top"><span class="name">${esc(g.title)}</span>${tag}</div>
@@ -219,28 +270,52 @@ function card(g, layout) {
     </a>`;
 }
 
+// 메인: 큰 분류 카드 2x2 (위에 이름, 아래에 그림)
 function buildIndex() {
-  // config 의 sections 순서대로, 없는 섹션은 뒤에 2칸 격자로 붙이고, 접은 아이디어는 항상 맨 아래
-  const order = (config.sections || []).map(s => ({ ...s }));
-  for (const g of games) {
-    if (!order.some(s => s.name === g.section)) order.push({ name: g.section, layout: 'grid2' });
-  }
-  order.sort((a, b) => (a.name === '접은 아이디어') - (b.name === '접은 아이디어'));
-
-  const blocks = [];
-  for (const s of order) {
-    const list = games.filter(g => g.section === s.name);
-    if (!list.length) continue;
-    const cls = s.layout === 'list' ? 'list' : s.layout === 'grid3' ? 'grid three' : 'grid';
-    blocks.push(`  <div class="${cls}" aria-label="${esc(s.name)}">\n${list.map(g => card(g, s.layout)).join('\n')}\n  </div>`);
-  }
-
-  const body = `${APPLE_SYMBOL}
-  <h1>${esc(config.siteName)}</h1>
+  const cards = categories.map(c => {
+    const n = games.filter(g => g.category === c.key).length;
+    return `    <a class="card cat" href="${catPath(c.key)}">
+      <span class="name">${esc(c.name)}</span>
+      ${catIcon(c.key)}
+      <span class="cnt">${n}개</span>
+    </a>`;
+  });
+  const body = `  <h1>${esc(config.siteName)}</h1>
   <p class="lead">${esc(config.lead)}</p>
-${blocks.join('\n')}
+  <div class="cats">
+${cards.join('\n')}
+  </div>
 ${adSlot()}`;
   write('index.html', page({ title: config.siteName, desc: config.lead, canonical: siteUrl, base: '', body }));
+}
+
+// 분류 페이지: 진행 중, 실험 중, 접은 아이디어 순으로 묶음
+function buildCategory(c) {
+  const base = '../../';
+  const blocks = [];
+  for (const st of STATUS_ORDER) {
+    const list = games.filter(g => g.category === c.key && g.status === st);
+    if (!list.length) continue;
+    const layout = st === '접은 아이디어' ? 'list' : 'grid2';
+    blocks.push(`<h2>${esc(st)}</h2>
+  <div class="${layout === 'list' ? 'list' : 'grid'}" aria-label="${esc(st)}">
+${list.map(g => card(g, layout, base)).join('\n')}
+  </div>`);
+  }
+  const names = games.filter(g => g.category === c.key).map(g => g.title);
+  const body = `${APPLE_SYMBOL}
+${topLink(base)}
+<div class="head">${catIcon(c.key)}<h1>${esc(c.name)}</h1></div>
+${blocks.join('\n')}
+${adSlot()}
+<a class="back" href="${base}">← 처음으로</a>`;
+  write(`${catPath(c.key)}index.html`, page({
+    title: `${c.name} | ${config.siteName}`,
+    desc: `${c.name}: ${[...new Set(names)].join(', ')}`,
+    canonical: `${siteUrl}${catPath(c.key)}`,
+    base,
+    body,
+  }));
 }
 
 // ---------- 게임 페이지 ----------
@@ -277,7 +352,7 @@ ${g.ranking ? rankingHtml(g, base) : ''}
 ${adSlot()}
 ${g.story ? `<h2>만든 이야기</h2>
 <div class="prose">${paragraphs(g.story)}</div>` : ''}
-<a class="back" href="${base}">← 목록으로 돌아가기</a>`;
+<a class="back" href="${base}${catPath(g.category)}">← ${esc(catOf(g).name)} 목록으로</a>`;
   write(`games/${g.slug}/index.html`, page({
     title: `${g.title} | ${config.siteName}`,
     desc: summaryText(g),
@@ -377,6 +452,7 @@ function buildSeo() {
   const latest = games.map(g => g.date).sort().pop() || today;
   const urls = [
     { loc: siteUrl, lastmod: latest },
+    ...categories.map(c => ({ loc: `${siteUrl}${catPath(c.key)}`, lastmod: games.filter(g => g.category === c.key).map(g => g.date).sort().pop() })),
     ...games.map(g => ({ loc: `${siteUrl}games/${g.slug}/`, lastmod: g.date })),
     { loc: `${siteUrl}about.html` },
     { loc: `${siteUrl}privacy.html` },
@@ -396,6 +472,7 @@ fs.mkdirSync(OUT, { recursive: true });
 write('.nojekyll', ''); // GitHub Pages 가 파일을 그대로 쓰게
 fs.copyFileSync(path.join(ROOT, 'assets', 'ranking.js'), path.join(OUT, 'ranking.js'));
 buildIndex();
+categories.forEach(buildCategory);
 games.forEach(buildGame);
 games.forEach(buildRedirect);
 buildPage('about.html', '소개');

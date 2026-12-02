@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>테트리스팡</title>
+<style>
+html,body{margin:0;height:100%;background:#7a5a48;overflow:hidden;touch-action:none;user-select:none}
+canvas{display:block;margin:0 auto}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// ===== 설정 (여기 숫자 바꿔가며 테스트) =====
+const COLS = 10;            // 가로 칸
+const ROWS = 13;            // 세로 칸
+const NUM_COLORS = 6;       // 색 개수 (줄이면 쉬워짐)
+const MATCH = 3;            // 몇 개 이상 붙으면 터지는지
+const TURN_TIME = 10;       // 한 턴 제한시간(초), 0이 되면 자동으로 내려감
+const STAGE_ROWS = 6;       // 스테이지 블록이 깔리는 아래쪽 줄 수
+const STAGE_FILL = 0.6;     // 스테이지 칸이 채워질 확률 (구멍 많을수록 어려움)
+const GRAVITY_AFTER_POP = true; // 터진 뒤 위 상자가 떨어지는지 (false면 테트리스처럼 구멍 남음)
+
+const COLORS = ['#e8262b','#f58a1f','#f5d61b','#2fcf3a','#1f4fd8','#d61fd8'];
+
+// ===== 화면 배치 =====
+const W = 720, H = 1280;
+const CELL = 66;
+const BX = 30, BY = 385;          // 하단 판 왼쪽 위
+const QY = 267;                   // 중단 줄 y
+const Q_ROW = (QY - BY) / CELL;   // 중단 위치를 판 기준 행으로 환산
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+
+function resize(){
+  const s = Math.min(innerWidth / W, innerHeight / H);
+  cv.style.width = W * s + 'px';
+  cv.style.height = H * s + 'px';
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener('resize', resize);
+resize();
+
+// ===== 상태 =====
+let grid, queue, sel, state, score, timer, turn, popped, chain, maxChain, popT, floats, best = 0;
+
+function rndColor(){ return Math.floor(Math.random() * NUM_COLORS); }
+function cellX(c){ return BX + c * CELL; }
+function cellY(r){ return BY + r * CELL; }
+
+function newGame(){
+  grid = [];
+  for (let r = 0; r < ROWS; r++){ grid.push(new Array(COLS).fill(null)); }
+  for (let r = ROWS - STAGE_ROWS; r < ROWS; r++){
+    for (let c = 0; c < COLS; c++){
+      if (Math.random() < STAGE_FILL){
+        grid[r][c] = { color: rndColor(), y: r, vy: 0, pop: false, fixed: true };
+      }
+    }
+  }
+  // 시작부터 터지는 덩어리 없게 색 다시 뽑기
+  for (let i = 0; i < 200; i++){
+    const g = findGroups();
+    if (!g.length) break;
+    g.forEach(gr => { const [r, c] = gr[0]; grid[r][c].color = rndColor(); });
+  }
+  newQueue();
+  sel = -1; state = 'input'; score = 0; timer = TURN_TIME;
+  turn = 0; popped = 0; chain = 0; maxChain = 0; popT = 0; floats = [];
+}
+
+function newQueue(){
+  queue = [];
+  for (let c = 0; c < COLS; c++) queue.push(rndColor());
+}
+
+function landingRow(c){
+  let r = -1;
+  for (let i = 0; i < ROWS; i++){ if (grid[i][c]) break; r = i; }
+  return r;
+}
+
+function dropQueue(){
+  if (state !== 'input') return;
+  for (let c = 0; c < COLS; c++){
+    if (landingRow(c) < 0){ gameOver(); return; }
+  }
+  for (let c = 0; c < COLS; c++){
+    const r = landingRow(c);
+    grid[r][c] = { color: queue[c], y: Q_ROW, vy: 0, pop: false };
+  }
+  queue = [];
+  sel = -1; turn++; chain = 0;
+  state = 'falling';
+}
+
+function findGroups(){
+  const seen = grid.map(row => row.map(() => false));
+  const groups = [];
+  for (let r = 0; r < ROWS; r++){
+    for (let c = 0; c < COLS; c++){
+      if (!grid[r][c] || seen[r][c]) continue;
+      const col = grid[r][c].color;
+      const stack = [[r, c]], g = [];
+      seen[r][c] = true;
+      while (stack.length){
+        const [y, x] = stack.pop();
+        g.push([y, x]);
+        [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dy, dx]) => {
+          const ny = y + dy, nx = x + dx;
+          if (ny < 0 || ny >= ROWS || nx < 0 || nx >= COLS) return;
+          if (seen[ny][nx] || !grid[ny][nx] || grid[ny][nx].color !== col) return;
+          seen[ny][nx] = true;
+          stack.push([ny, nx]);
+        });
+      }
+      if (g.length >= MATCH) groups.push(g);
+    }
+  }
+  return groups;
+}
+
+function resolve(){
+  const groups = findGroups();
+  if (groups.length){
+    chain++;
+    maxChain = Math.max(maxChain, chain);
+    groups.forEach(g => {
+      let sx = 0, sy = 0;
+      g.forEach(([r, c]) => { grid[r][c].pop = true; sx += cellX(c); sy += cellY(r); });
+      const gain = (g.length * 10 + (g.length - MATCH) * 20) * chain;
+      score += gain;
+      popped += g.length;
+      floats.push({ x: sx / g.length + CELL / 2, y: sy / g.length + CELL / 2, text: '+' + gain + (chain > 1 ? '  x' + chain : ''), t: 0 });
+    });
+    state = 'popping'; popT = 0;
+  } else {
+    newQueue();
+    timer = TURN_TIME;
+    state = 'input';
+  }
+}
+
+function applyGravity(){
+  for (let c = 0; c < COLS; c++){
+    let w = ROWS - 1;
+    for (let r = ROWS - 1; r >= 0; r--){
+      const b = grid[r][c];
+      if (!b) continue;
+      if (b.fixed){ w = r - 1; continue; }
+      if (r !== w){ grid[w][c] = b; grid[r][c] = null; }
+      w--;
+    }
+  }
+}
+
+function gameOver(){
+  state = 'over';
+  best = Math.max(best, score);
+}
+
+// ===== 입력 =====
+cv.addEventListener('pointerdown', e => {
+  const rect = cv.getBoundingClientRect();
+  const x = (e.clientX - rect.left) / rect.width * W;
+  const y = (e.clientY - rect.top) / rect.height * H;
+
+  if (state === 'over'){ newGame(); return; }
+  if (state !== 'input') return;
+
+  // 중단 상자 터치: 2개 골라서 자리 바꾸기
+  if (y >= QY - 10 && y <= QY + CELL + 10 && x >= BX && x < BX + COLS * CELL){
+    const i = Math.floor((x - BX) / CELL);
+    if (sel < 0) sel = i;
+    else if (sel === i) sel = -1;
+    else { const t = queue[sel]; queue[sel] = queue[i]; queue[i] = t; sel = -1; }
+    return;
+  }
+  // 하단 판 터치: 내리기
+  if (y >= BY && y <= BY + ROWS * CELL) dropQueue();
+});
+addEventListener('keydown', e => { if (e.code === 'Space') dropQueue(); });
+
+// ===== 업데이트 =====
+function update(dt){
+  if (state === 'input'){
+    timer -= dt;
+    if (timer <= 0){ timer = 0; dropQueue(); }
+  } else if (state === 'falling'){
+    let moving = false;
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+      const b = grid[r][c];
+      if (!b) continue;
+      if (b.y < r){
+        b.vy += 60 * dt;
+        b.y = Math.min(r, b.y + b.vy * dt);
+        moving = true;
+      } else { b.y = r; b.vy = 0; }
+    }
+    if (!moving) resolve();
+  } else if (state === 'popping'){
+    popT += dt;
+    if (popT >= 0.35){
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+        if (grid[r][c] && grid[r][c].pop) grid[r][c] = null;
+      }
+      if (GRAVITY_AFTER_POP) applyGravity();
+      state = 'falling';
+    }
+  }
+  floats.forEach(f => f.t += dt);
+  floats = floats.filter(f => f.t < 1);
+}
+
+// ===== 그리기 =====
+function shade(hex, k){
+  const n = parseInt(hex.slice(1), 16);
+  const f = v => Math.max(0, Math.min(255, Math.round(v * k)));
+  return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')';
+}
+function rr(x, y, w, h, r){
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+}
+function drawBox(x, y, colorIdx, s, alpha){
+  const col = COLORS[colorIdx];
+  const size = (CELL - 10) * s;
+  const cx = x + CELL / 2, cy = y + CELL / 2;
+  const bx = cx - size / 2, by = cy - size / 2;
+  ctx.globalAlpha = alpha;
+  rr(bx - 3, by - 3, size + 6, size + 6, 12); ctx.fillStyle = '#fff'; ctx.fill();
+  rr(bx, by, size, size, 10); ctx.fillStyle = col; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = shade(col, 0.6); ctx.stroke();
+  // 윗부분 하이라이트
+  rr(bx + 5, by + 4, size - 10, size * 0.3, 6); ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fill();
+  // X 표시
+  const m = size * 0.28;
+  ctx.strokeStyle = shade(col, 0.65); ctx.lineWidth = size * 0.14; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(bx + m, by + m); ctx.lineTo(bx + size - m, by + size - m);
+  ctx.moveTo(bx + size - m, by + m); ctx.lineTo(bx + m, by + size - m);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+function statBox(x, y, label, val){
+  rr(x, y, 170, 72, 12); ctx.fillStyle = '#2f7fd8'; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#1b5aa8'; ctx.stroke();
+  ctx.fillStyle = '#d9ecff'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText(label, x + 14, y + 44);
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 40px sans-serif'; ctx.textAlign = 'right';
+  ctx.fillText(val, x + 158, y + 52);
+}
+
+function draw(){
+  ctx.fillStyle = '#7a5a48'; ctx.fillRect(0, 0, W, H);
+
+  // 상단 HUD
+  rr(12, 12, W - 24, 215, 14); ctx.fillStyle = '#a9dcf5'; ctx.fill();
+  statBox(30, 30, '턴', turn);
+  statBox(30, 115, '콤보', maxChain);
+  statBox(W - 200, 30, '터짐', popped);
+  statBox(W - 200, 115, '최고', best);
+
+  rr(220, 0, 280, 112, 18); ctx.fillStyle = '#9b3fe0'; ctx.fill();
+  rr(232, 10, 256, 86, 14); ctx.fillStyle = '#c98af5'; ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 56px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(score, W / 2, 75);
+
+  rr(270, 120, 180, 107, 14); ctx.fillStyle = '#9b3fe0'; ctx.fill();
+  rr(292, 132, 136, 85, 12); ctx.fillStyle = '#efe3ff'; ctx.fill();
+  ctx.fillStyle = timer <= 3 && state === 'input' ? '#e8262b' : '#b0142a';
+  ctx.font = 'bold 64px sans-serif';
+  ctx.fillText(Math.ceil(timer), W / 2, 198);
+
+  // 중단 줄
+  ctx.fillStyle = '#f5a01b'; ctx.fillRect(0, 240, W, 112);
+  rr(14, 252, W - 28, 92, 12); ctx.fillStyle = '#9b3fe0'; ctx.fill();
+  rr(22, 260, W - 44, 76, 8); ctx.fillStyle = '#bfe6fa'; ctx.fill();
+  queue.forEach((col, i) => {
+    const lift = i === sel ? -10 : 0;
+    if (i === sel){
+      rr(cellX(i) + 1, QY + lift - 2, CELL - 2, CELL + 4, 12);
+      ctx.fillStyle = '#fff'; ctx.fill();
+    }
+    drawBox(cellX(i), QY + lift, col, i === sel ? 1.08 : 0.92, 1);
+  });
+
+  // 도움말
+  ctx.fillStyle = '#fff'; ctx.font = '17px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('위 상자 2개 터치 = 자리 바꾸기   |   아래 판 터치 = 내리기', W / 2, 371);
+
+  // 하단 판
+  rr(BX - 18, BY - 12, COLS * CELL + 36, ROWS * CELL + 24, 16); ctx.fillStyle = '#1f6fe0'; ctx.fill();
+  rr(BX - 8, BY - 4, COLS * CELL + 16, ROWS * CELL + 8, 10); ctx.fillStyle = '#a5d8f5'; ctx.fill();
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+    rr(cellX(c) + 3, cellY(r) + 3, CELL - 6, CELL - 6, 8);
+    ctx.fillStyle = (r + c) % 2 ? '#7cc3ee' : '#6bb2e0'; ctx.fill();
+  }
+
+  // 내려갈 자리 미리보기
+  if (state === 'input'){
+    queue.forEach((col, c) => {
+      const r = landingRow(c);
+      if (r >= 0) drawBox(cellX(c), cellY(r), col, 0.8, 0.3);
+    });
+  }
+
+  // 같은 색 붙어있는 것 묶음 표시
+  const settled = (r, c) => grid[r][c] && grid[r][c].y === r && !grid[r][c].pop;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+    if (!settled(r, c)) continue;
+    const col = COLORS[grid[r][c].color];
+    if (c + 1 < COLS && settled(r, c + 1) && grid[r][c + 1].color === grid[r][c].color){
+      rr(cellX(c) + 1, cellY(r) + 1, CELL * 2 - 2, CELL - 2, 12); ctx.fillStyle = shade(col, 0.45); ctx.fill();
+    }
+    if (r + 1 < ROWS && settled(r + 1, c) && grid[r + 1][c].color === grid[r][c].color){
+      rr(cellX(c) + 1, cellY(r) + 1, CELL - 2, CELL * 2 - 2, 12); ctx.fillStyle = shade(col, 0.45); ctx.fill();
+    }
+  }
+
+  // 상자
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
+    const b = grid[r][c];
+    if (!b) continue;
+    let s = 0.92, a = 1;
+    if (b.pop){
+      const t = popT / 0.35;
+      s = 0.92 + Math.sin(t * Math.PI) * 0.25 - t * 0.9;
+      a = 1 - t;
+      if (s < 0.05) continue;
+    }
+    drawBox(cellX(c), BY + b.y * CELL, b.color, s, a);
+  }
+
+  // 점수 글자
+  floats.forEach(f => {
+    ctx.globalAlpha = 1 - f.t;
+    ctx.font = 'bold 34px sans-serif'; ctx.textAlign = 'center';
+    ctx.lineWidth = 6; ctx.strokeStyle = '#333';
+    ctx.strokeText(f.text, f.x, f.y - f.t * 60);
+    ctx.fillStyle = '#fff'; ctx.fillText(f.text, f.x, f.y - f.t * 60);
+    ctx.globalAlpha = 1;
+  });
+
+  // 게임 오버
+  if (state === 'over'){
+    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+    ctx.font = 'bold 72px sans-serif'; ctx.fillText('게임 오버', W / 2, H / 2 - 60);
+    ctx.font = 'bold 40px sans-serif'; ctx.fillText('점수 ' + score, W / 2, H / 2 + 10);
+    ctx.font = '28px sans-serif'; ctx.fillText('터치해서 다시 시작', W / 2, H / 2 + 80);
+  }
+}
+
+// ===== 루프 =====
+let last = performance.now();
+function loop(now){
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+newGame();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

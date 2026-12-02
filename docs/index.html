@@ -59,69 +59,65 @@ a.sq{aspect-ratio:5/4;min-height:max-content;display:flex;flex-direction:column;
 .ad{margin:20px 0;min-height:100px;text-align:center}
 footer{margin-top:28px;font-size:13px;color:var(--sub)}
 footer a{color:var(--sub)}
+.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+a.cat{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px;text-align:center}
+.cat .name{font-size:24px}
+.cat svg{flex:1;width:100%;min-height:0}
+.cnt{font-size:14px;color:var(--sub);margin-top:-4px}
+.head svg{width:44px;height:44px;flex:none}
+@media (max-width:480px){.cat .name{font-size:19px}a.cat{padding:10px;gap:4px}.cnt{font-size:12px}}
 @media (max-width:480px){.sq .name{font-size:17px}.sub{font-size:12px}a.sq{padding:12px}.tag{font-size:12px;padding:2px 8px}}
 @media (prefers-reduced-motion:reduce){a.card{transition:none}}
 </style>
 </head>
 <body>
 <main>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="apple" viewBox="0 0 20 20"><ellipse cx="7.3" cy="11.5" rx="5.4" ry="6" fill="currentColor"/><ellipse cx="12.7" cy="11.5" rx="5.4" ry="6" fill="currentColor"/><ellipse cx="7" cy="9.5" rx="1.4" ry="2.1" fill="#fff" opacity=".45" transform="rotate(20 7 9.5)"/><path d="M10 6 L10.8 2.6" stroke="#6b4a2e" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="13" cy="3.6" rx="2.4" ry="1.1" fill="#4fa33a" transform="rotate(-25 13 3.6)"/></symbol></defs></svg>
   <h1>부엌강아지 미니게임 실험실</h1>
   <p class="lead">아이디어를 바로 만들어보고 해본 게임들이에요. 잘 된 것도, 접은 것도 같이 올려둬요.</p>
-  <div class="grid" aria-label="애벌레 사과">
-    <a class="card sq" href="games/nyamnyam-fruit-worm/">
-      <span class="name">냠냠 과일벌레<span class="sub">도트 과일 이어먹기, 60초<br>기본: 과일 4가지, 7개 이으면 +2초<br>도전: 점수 따라 과일이 늘어나요</span></span>
-      <span class="tag">진행 중</span>
+  <div class="cats">
+    <a class="card cat" href="category/nyamnyam/">
+      <span class="name">냠냠벌레</span>
+      <svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="38" cy="50" rx="21" ry="24" fill="#e8453c"/><ellipse cx="58" cy="50" rx="21" ry="24" fill="#e8453c"/>
+<ellipse cx="36" cy="42" rx="5" ry="8" fill="#fff" opacity=".4" transform="rotate(20 36 42)"/>
+<path d="M48 28 L51 14" stroke="#6b4a2e" stroke-width="4" stroke-linecap="round"/>
+<ellipse cx="61" cy="17" rx="10" ry="5" fill="#4fa33a" transform="rotate(-25 61 17)"/>
+<circle cx="24" cy="84" r="8" fill="#5db04a"/><circle cx="38" cy="83" r="9.5" fill="#7cc36a"/><circle cx="54" cy="82" r="10" fill="#5db04a"/>
+<path d="M70 66 L66 56 M80 66 L84 56" stroke="#4a3426" stroke-width="2.5" stroke-linecap="round"/>
+<circle cx="75" cy="77" r="13" fill="#7cc36a"/>
+<circle cx="70" cy="74" r="3.6" fill="#fff"/><circle cx="80" cy="74" r="3.6" fill="#fff"/>
+<circle cx="70.6" cy="74.6" r="1.8" fill="#2a2018"/><circle cx="80.6" cy="74.6" r="1.8" fill="#2a2018"/>
+<path d="M70 81 Q75 86 80 81" stroke="#2a2018" stroke-width="2" fill="none" stroke-linecap="round"/>
+<circle cx="66" cy="80" r="2.4" fill="#ff9fb0" opacity=".8"/><circle cx="84" cy="80" r="2.4" fill="#ff9fb0" opacity=".8"/></svg>
+      <span class="cnt">4개</span>
     </a>
-    <a class="card sq" href="games/worm-apple-chain-2s/">
-      <span class="name">애벌레 사과<span class="sub">4색 고정<br>2분 동안 최고 점수</span></span>
-      <span class="tag">진행 중</span>
+    <a class="card cat" href="category/push-to-10/">
+      <span class="name">밀어서 10</span>
+      <svg viewBox="0 0 100 100" aria-hidden="true"><rect x="6" y="6" width="27" height="27" rx="7" fill="#ff9a8a"/><rect x="36" y="6" width="27" height="27" rx="7" fill="#ffd166"/><rect x="66" y="6" width="27" height="27" rx="7" fill="#8fd18a"/>
+<rect x="6" y="36" width="27" height="27" rx="7" fill="#7cc3ee"/><rect x="36" y="36" width="27" height="27" rx="7" fill="#c9a0f0"/><rect x="66" y="36" width="27" height="27" rx="7" fill="#ff9a8a"/>
+<rect x="6" y="66" width="27" height="27" rx="7" fill="#ffd166"/><rect x="36" y="66" width="27" height="27" rx="7" fill="#8fd18a"/><rect x="66" y="66" width="27" height="27" rx="7" fill="#7cc3ee"/>
+<text x="50" y="68" text-anchor="middle" font-family="Jua,sans-serif" font-size="54" fill="#fff" stroke="#4a3426" stroke-width="6" paint-order="stroke" stroke-linejoin="round">10</text></svg>
+      <span class="cnt">7개</span>
     </a>
-    <a class="card sq" href="games/worm-apple-chain/">
-      <span class="name">애벌레 사과<span class="sub">6개 +2초, 8개 +3초, 10개 +4초<br><span class="ln"><svg class="ap" viewBox="0 0 20 20" aria-hidden="true"><use href="#apple" style="color:#3f8fe0"/></svg>3000점 파랑 추가</span><span class="ln"><svg class="ap" viewBox="0 0 20 20" aria-hidden="true"><use href="#apple" style="color:#ff7eb6"/></svg>8000점 분홍 추가</span><span class="ln"><svg class="ap" viewBox="0 0 20 20" aria-hidden="true"><use href="#apple" style="color:#ff9a2e"/></svg>20000점 주황 추가</span></span></span>
-      <span class="tag">진행 중</span>
+    <a class="card cat" href="category/post-office/">
+      <span class="name">우체국 손맛</span>
+      <svg viewBox="0 0 100 100" aria-hidden="true"><rect x="28" y="86" width="44" height="10" rx="4" fill="#7a1a14"/>
+<rect x="33" y="34" width="34" height="54" fill="#e2312b"/>
+<path d="M31 36 Q31 12 50 12 Q69 12 69 36 Z" fill="#e2312b"/>
+<circle cx="50" cy="10" r="3.5" fill="#b8231e"/>
+<rect x="29" y="33" width="42" height="7" rx="3.5" fill="#b8231e"/>
+<rect x="39" y="46" width="22" height="6" rx="3" fill="#3a1a14"/>
+<rect x="41" y="60" width="18" height="14" rx="3" fill="#fdf3e1"/>
+<path d="M44 65 H56 M44 69 H53" stroke="#b8231e" stroke-width="1.8" stroke-linecap="round"/>
+<rect x="36" y="38" width="4" height="46" rx="2" fill="#fff" opacity=".3"/></svg>
+      <span class="cnt">1개</span>
     </a>
-  </div>
-  <div class="grid three" aria-label="밀어서 10">
-    <a class="card sq" href="games/push-to-10/">
-      <span class="name">밀어서 10<span class="sub">가로, 세로 직선만<br>4개 이상 이으면 횟수 +1</span></span>
-      <span class="tag">진행 중</span>
-    </a>
-    <a class="card sq" href="games/push-to-10-L/">
-      <span class="name">밀어서 10 ㄱㄴ<span class="sub">네 모서리만 ㄱ, ㄴ 모양 인정<br>움직인 블록이 끼어야 터짐<br>4개 이상 이으면 횟수 +1</span></span>
-      <span class="tag try">실험 중</span>
-    </a>
-    <a class="card sq" href="games/push-to-10-hint/">
-      <span class="name">밀어서 10 힌트<span class="sub">블록을 톡 누르면 같은 숫자 표시<br>3개만 지워도 횟수 +1</span></span>
-      <span class="tag try">실험 중</span>
-    </a>
-    <a class="card sq" href="games/push-to-10-hint2/">
-      <span class="name">밀어서 10 건너뛰기<span class="sub">블록을 톡 누르면 한 칸 건너<br>위아래, 양옆 표시</span></span>
-      <span class="tag try">실험 중</span>
-    </a>
-    <a class="card sq" href="games/push-to-10-spin/">
-      <span class="name">밀어서 10 쭉 돌리기<span class="sub">줄을 원하는 만큼 돌리고 놓으면 1번<br>3개 이상이면 횟수 +1</span></span>
-      <span class="tag try">실험 중</span>
-    </a>
-    <a class="card sq" href="games/push-to-10-free/">
-      <span class="name">밀어서 10 자유 끌기<span class="sub">밀다가 한 번 꺾기<br>터뜨리면 시간 막대 충전, 하트 3개</span></span>
-      <span class="tag try">실험 중</span>
-    </a>
-  </div>
-  <div class="grid" aria-label="우체국">
-    <a class="card sq" href="games/post-office/">
-      <span class="name">우체국 손맛 테스트<span class="sub">도장, 분류, 끈 묶기, 영수증 터치 손맛 프로토</span></span>
-      <span class="tag try">실험 중</span>
-    </a>
-  </div>
-  <div class="list" aria-label="접은 아이디어">
-    <a class="card" href="games/push-to-10-clear/">
-      <div class="top"><span class="name">밀어서 10 클리어 모드</span><span class="tag old">접은 아이디어</span></div>
-      <p class="desc">터진 자리가 빈칸으로 남는 큰 판. 정해진 횟수 안에 판을 최대한 비워요.</p>
-    </a>
-    <a class="card" href="games/worm-apple-escape/">
-      <div class="top"><span class="name">애벌레 사과 탈출</span><span class="tag old">접은 아이디어</span></div>
-      <p class="desc">사과 색마다 갈 수 있는 방향이 달라요. 길을 그려 애벌레를 탈출시켜요.</p>
+    <a class="card cat" href="category/tetrispang/">
+      <span class="name">테트리스팡</span>
+      <svg viewBox="0 0 100 100" aria-hidden="true"><rect x="10" y="10" width="40" height="40" rx="10" fill="#fff"/><rect x="12" y="12" width="36" height="36" rx="8" fill="#e8262b"/><rect x="16" y="15" width="28" height="9" rx="4" fill="#fff" opacity=".35"/><path d="M23 25 L37 39 M37 25 L23 39" stroke="#000" stroke-opacity=".28" stroke-width="5" stroke-linecap="round"/>
+<rect x="50" y="10" width="40" height="40" rx="10" fill="#fff"/><rect x="52" y="12" width="36" height="36" rx="8" fill="#f5d61b"/><rect x="56" y="15" width="28" height="9" rx="4" fill="#fff" opacity=".35"/><path d="M63 25 L77 39 M77 25 L63 39" stroke="#000" stroke-opacity=".28" stroke-width="5" stroke-linecap="round"/>
+<rect x="10" y="50" width="40" height="40" rx="10" fill="#fff"/><rect x="12" y="52" width="36" height="36" rx="8" fill="#2fcf3a"/><rect x="16" y="55" width="28" height="9" rx="4" fill="#fff" opacity=".35"/><path d="M23 65 L37 79 M37 65 L23 79" stroke="#000" stroke-opacity=".28" stroke-width="5" stroke-linecap="round"/>
+<rect x="50" y="50" width="40" height="40" rx="10" fill="#fff"/><rect x="52" y="52" width="36" height="36" rx="8" fill="#1f4fd8"/><rect x="56" y="55" width="28" height="9" rx="4" fill="#fff" opacity=".35"/><path d="M63 65 L77 79 M77 65 L63 79" stroke="#000" stroke-opacity=".28" stroke-width="5" stroke-linecap="round"/></svg>
+      <span class="cnt">1개</span>
     </a>
   </div>
 <footer>만든 사람: 부엌강아지 · <a href="about.html">소개</a> · <a href="privacy.html">개인정보처리방침</a> · <a href="terms.html">이용약관</a> · <a class="mail" href="#" data-keep>문의</a><noscript> (메일 주소는 자바스크립트를 켜면 보여요)</noscript></footer>

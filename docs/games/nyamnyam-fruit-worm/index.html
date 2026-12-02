@@ -59,6 +59,13 @@ a.sq{aspect-ratio:5/4;min-height:max-content;display:flex;flex-direction:column;
 .ad{margin:20px 0;min-height:100px;text-align:center}
 footer{margin-top:28px;font-size:13px;color:var(--sub)}
 footer a{color:var(--sub)}
+.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+a.cat{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px;text-align:center}
+.cat .name{font-size:24px}
+.cat svg{flex:1;width:100%;min-height:0}
+.cnt{font-size:14px;color:var(--sub);margin-top:-4px}
+.head svg{width:44px;height:44px;flex:none}
+@media (max-width:480px){.cat .name{font-size:19px}a.cat{padding:10px;gap:4px}.cnt{font-size:12px}}
 @media (max-width:480px){.sq .name{font-size:17px}.sub{font-size:12px}a.sq{padding:12px}.tag{font-size:12px;padding:2px 8px}}
 @media (prefers-reduced-motion:reduce){a.card{transition:none}}
 </style>
@@ -84,7 +91,7 @@ b.addEventListener('click',function(e){e.preventDefault();set(s.hidden);if(!s.hi
 Ranking.board(document.getElementById("ranking-challenge"), "nyamnyam-fruit-worm:challenge", "도전 모드 랭킹 TOP 10");</script>
 <h2>만든 이야기</h2>
 <div class="prose"><p>애벌레 사과 이어먹기가 손맛이 좋아서, 같은 규칙에 도트 그림 옷을 입혀봤어요. 사과만 있던 판에 수박, 포도, 레몬 같은 여러 과일을 넣어서 한눈에 구분하기 쉽게 했어요. 편하게 하는 기본 모드와, 과일이 늘어나는 도전 모드를 나눠서 랭킹도 따로 겨룰 수 있게 했어요.</p></div>
-<a class="back" href="../../">← 목록으로 돌아가기</a>
+<a class="back" href="../../category/nyamnyam/">← 냠냠벌레 목록으로</a>
 <footer>만든 사람: 부엌강아지 · <a href="../../about.html">소개</a> · <a href="../../privacy.html">개인정보처리방침</a> · <a href="../../terms.html">이용약관</a> · <a class="mail" href="#" data-keep>문의</a><noscript> (메일 주소는 자바스크립트를 켜면 보여요)</noscript></footer>
 </main>
 <script>(function(){var m=String.fromCharCode.apply(null,[116,118,106,53,121,108,125,104,117,71,112,112,112,129,112,112,112,129].reverse().map(function(n){return n-7}));document.querySelectorAll('a.mail').forEach(function(a){a.href='mai'+'lto:'+m;if(!a.hasAttribute('data-keep'))a.textContent=m;});})();</script>

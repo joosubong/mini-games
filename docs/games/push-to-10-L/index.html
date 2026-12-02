@@ -59,6 +59,13 @@ a.sq{aspect-ratio:5/4;min-height:max-content;display:flex;flex-direction:column;
 .ad{margin:20px 0;min-height:100px;text-align:center}
 footer{margin-top:28px;font-size:13px;color:var(--sub)}
 footer a{color:var(--sub)}
+.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+a.cat{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px;text-align:center}
+.cat .name{font-size:24px}
+.cat svg{flex:1;width:100%;min-height:0}
+.cnt{font-size:14px;color:var(--sub);margin-top:-4px}
+.head svg{width:44px;height:44px;flex:none}
+@media (max-width:480px){.cat .name{font-size:19px}a.cat{padding:10px;gap:4px}.cnt{font-size:12px}}
 @media (max-width:480px){.sq .name{font-size:17px}.sub{font-size:12px}a.sq{padding:12px}.tag{font-size:12px;padding:2px 8px}}
 @media (prefers-reduced-motion:reduce){a.card{transition:none}}
 </style>
@@ -77,7 +84,7 @@ if(location.hash==='#howto')set(true);
 b.addEventListener('click',function(e){e.preventDefault();set(s.hidden);if(!s.hidden)s.scrollIntoView({behavior:'smooth',block:'nearest'})});})();</script>
 <h2>만든 이야기</h2>
 <div class="prose"><p>밀어서 10에서 판 가장자리가 심심하다는 느낌이 있어서, 모서리를 돌아가는 모양을 넣어봤어요. 대신 저절로 터지는 일이 너무 많아져서, 내가 움직인 블록이 낀 경우만 터지게 했어요. 왜 터졌는지 잠깐 보여주는 기능도 함께 넣었어요.</p></div>
-<a class="back" href="../../">← 목록으로 돌아가기</a>
+<a class="back" href="../../category/push-to-10/">← 밀어서 10 목록으로</a>
 <footer>만든 사람: 부엌강아지 · <a href="../../about.html">소개</a> · <a href="../../privacy.html">개인정보처리방침</a> · <a href="../../terms.html">이용약관</a> · <a class="mail" href="#" data-keep>문의</a><noscript> (메일 주소는 자바스크립트를 켜면 보여요)</noscript></footer>
 </main>
 <script>(function(){var m=String.fromCharCode.apply(null,[116,118,106,53,121,108,125,104,117,71,112,112,112,129,112,112,112,129].reverse().map(function(n){return n-7}));document.querySelectorAll('a.mail').forEach(function(a){a.href='mai'+'lto:'+m;if(!a.hasAttribute('data-keep'))a.textContent=m;});})();</script>
