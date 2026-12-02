@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<script>(function(){var p=function(e){e.preventDefault()};['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,p,{passive:false})});document.addEventListener('touchmove',function(e){if(e.touches.length>1)e.preventDefault()},{passive:false});})();</script>
+<title>테트리스팡 2 | 부엌강아지 미니게임 실험실</title>
+<meta name="description" content="2x2 상자 뭉치를 돌리고 밀어서 떨어뜨리기, 같은 색 3개 붙으면 팡">
+<link rel="canonical" href="https://joosubong.github.io/mini-games/games/tetrispang-2/">
+<meta property="og:title" content="테트리스팡 2 | 부엌강아지 미니게임 실험실">
+<meta property="og:description" content="2x2 상자 뭉치를 돌리고 밀어서 떨어뜨리기, 같은 색 3개 붙으면 팡">
+<meta property="og:url" content="https://joosubong.github.io/mini-games/games/tetrispang-2/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fdf3e1,#2a2018);--ink:light-dark(#4a3426,#f6e7d0);--card:light-dark(#fffaf0,#3a2c20);--line:light-dark(#e4cfae,#5a4430);--sub:light-dark(#7a6250,#cbb79f)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main{max-width:640px;margin:0 auto;padding:32px 16px 48px}
+.homebtn{float:right;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0 0 8px 12px;background:var(--card);color:var(--ink);border-radius:14px;box-shadow:0 3px 0 var(--line)}
+.homebtn svg{width:26px;height:26px}
+.homebtn:hover{color:#e2553f}
+.homebtn:focus-visible{outline:3px solid #e2553f;outline-offset:3px}
+a{color:inherit}
+h1{font-family:"Jua",sans-serif;font-size:34px;line-height:1.1;margin-bottom:8px}
+h2{font-family:"Jua",sans-serif;font-size:24px;line-height:1.2;margin:28px 0 8px}
+.lead{color:var(--sub);margin-bottom:24px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.three a.sq{aspect-ratio:auto;min-height:150px}
+.list{display:grid;gap:14px;margin-bottom:14px}
+a.card{display:block;text-decoration:none;color:inherit;background:var(--card);border-radius:16px;padding:16px 18px;box-shadow:0 3px 0 var(--line);transition:transform .15s}
+a.card:hover{transform:translateY(-2px)}
+a.card:focus-visible{outline:3px solid #e2553f;outline-offset:3px}
+a.sq{aspect-ratio:5/4;min-height:max-content;display:flex;flex-direction:column;justify-content:space-between;padding:14px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+.name{font-family:"Jua",sans-serif;font-size:22px;line-height:1.2}
+.sq .name{font-size:20px}
+.sub{display:block;font-family:"Jua",sans-serif;font-size:14px;line-height:1.35;color:var(--sub);margin-top:4px}
+.ln{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.ap{width:18px;height:18px;flex:none}
+.tag{font-size:13px;padding:2px 10px;border-radius:999px;white-space:nowrap;background:#e2553f;color:#fff;align-self:flex-start}
+.tag.try{background:#8b6b4a}
+.tag.old{background:#b3a593}
+.desc{color:var(--sub);font-size:15px}
+.home{display:inline-block;font-family:"Jua",sans-serif;font-size:17px;color:var(--sub);text-decoration:none;margin-bottom:18px}
+.home:hover{color:var(--ink)}
+.head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.head h1{margin:0}
+.meta{color:var(--sub);font-size:14px;margin-bottom:16px}
+.btns{display:flex;gap:10px;margin:4px 0 8px}
+.btn{flex:1;display:flex;align-items:center;justify-content:center;min-height:58px;font-family:"Jua",sans-serif;font-size:22px;background:#e2553f;color:#fff;text-decoration:none;border-radius:16px;box-shadow:0 4px 0 #a83727}
+.btn.sub2{background:#8b6b4a;box-shadow:0 4px 0 #5e4630}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #a83727}
+.btn:focus-visible{outline:3px solid #7cc36a;outline-offset:3px}
+.howto{background:var(--card);border-radius:16px;padding:4px 18px 8px;margin-top:14px;box-shadow:0 3px 0 var(--line)}
+.howto h2{margin-top:12px}
+.prose p{margin-bottom:10px}
+.prose ul{margin:0 0 10px 20px}
+.back{display:inline-block;margin-top:28px;font-family:"Jua",sans-serif;font-size:18px}
+.ranking{margin-top:28px;min-height:60px}
+.ad{margin:20px 0;min-height:100px;text-align:center}
+footer{margin-top:28px;font-size:13px;color:var(--sub)}
+footer a{color:var(--sub)}
+.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+a.cat{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px;text-align:center}
+.cat .name{font-size:24px}
+.cat svg{flex:1;width:100%;min-height:0}
+.cnt{font-size:14px;color:var(--sub);margin-top:-4px}
+.head svg{width:44px;height:44px;flex:none}
+@media (max-width:480px){.cat .name{font-size:19px}a.cat{padding:10px;gap:4px}.cnt{font-size:12px}}
+@media (max-width:480px){.sq .name{font-size:17px}.sub{font-size:12px}a.sq{padding:12px}.tag{font-size:12px;padding:2px 8px}}
+@media (prefers-reduced-motion:reduce){a.card{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<a class="homebtn" href="../../" aria-label="처음으로" title="처음으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10v9.5h5v-5h3v5h5V10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg></a>
+<div class="head"><h1>테트리스팡 2</h1><span class="tag try">실험 중</span></div>
+<p class="meta">2x2 상자 뭉치를 돌리고 밀어서 떨어뜨리기, 같은 색 3개 붙으면 팡</p>
+<div class="btns"><a class="btn" href="play.html">게임하기</a><a class="btn sub2" href="#howto" id="howtoBtn" aria-controls="howto" aria-expanded="false">하는 법</a></div>
+<section class="howto prose" id="howto" hidden><h2>하는 법</h2>
+<p>위에 색이 섞인 상자 4개 뭉치가 기다리고 있어요. 화면을 톡 누르면 뭉치가 90도 돌아가요.</p>
+<p>화면을 누른 채 좌우로 밀면 뭉치가 따라 움직이고, 손을 떼면 그 자리에 뚝 떨어져요. 제자리에 떨어뜨리려면 살짝 아래로 쓸었다 떼면 돼요. 뭉치는 모양 그대로 내려앉아서 아래에 빈 칸이 생길 수 있어요.</p>
+<p>같은 색 상자가 옆이나 위아래로 3개 이상 붙으면 터지고, 위에 있던 상자들이 떨어지면서 빈 칸도 메워져요. 한 턴은 6초라서 시간이 다 되면 그 자리에 떨어져요.</p></section>
+<noscript><style>#howto[hidden]{display:block}</style></noscript>
+<script>(function(){var b=document.getElementById('howtoBtn'),s=document.getElementById('howto');
+function set(o){s.hidden=!o;b.setAttribute('aria-expanded',o)}
+if(location.hash==='#howto')set(true);
+b.addEventListener('click',function(e){e.preventDefault();set(s.hidden);if(!s.hidden)s.scrollIntoView({behavior:'smooth',block:'nearest'})});})();</script>
+<h2>만든 이야기</h2>
+<div class="prose"><p>첫 번째 테트리스팡에서 한 줄을 통째로 내리던 걸, 상자 4개 뭉치를 돌려서 내리는 방식으로 바꿔봤어요. 테트리스처럼 모양은 그대로 내려앉지만, 구멍을 막는 게 아니라 같은 색을 맞추는 게 목표예요. 돌리고 놓는 위치에 따라 연쇄가 어떻게 터지는지 실험 중이에요.</p></div>
+<a class="back" href="../../category/tetrispang/">← 테트리스팡 목록으로</a>
+<footer>만든 사람: 부엌강아지 · <a href="../../about.html">소개</a> · <a href="../../privacy.html">개인정보처리방침</a> · <a href="../../terms.html">이용약관</a> · <a class="mail" href="#" data-keep>문의</a><noscript> (메일 주소는 자바스크립트를 켜면 보여요)</noscript></footer>
+</main>
+<script>(function(){var m=String.fromCharCode.apply(null,[116,118,106,53,121,108,125,104,117,71,112,112,112,129,112,112,112,129].reverse().map(function(n){return n-7}));document.querySelectorAll('a.mail').forEach(function(a){a.href='mai'+'lto:'+m;if(!a.hasAttribute('data-keep'))a.textContent=m;});})();</script>
+</body>
+</html>
