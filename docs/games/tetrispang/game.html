@@ -46,6 +46,7 @@ addEventListener('resize', resize);
 resize();
 
 // ===== 상태 =====
+let dragging = false, dragStart = 0, dragX = 0; // 중단 줄 밀기
 let grid, queue, sel, state, score, timer, turn, popped, chain, maxChain, popT, floats, best = 0;
 
 function rndColor(){ return Math.floor(Math.random() * NUM_COLORS); }
@@ -69,7 +70,7 @@ function newGame(){
     g.forEach(gr => { const [r, c] = gr[0]; grid[r][c].color = rndColor(); });
   }
   newQueue();
-  sel = -1; state = 'input'; score = 0; timer = TURN_TIME;
+  sel = -1; dragging = false; dragX = 0; state = 'input'; score = 0; timer = TURN_TIME;
   turn = 0; popped = 0; chain = 0; maxChain = 0; popT = 0; floats = [];
 }
 
@@ -85,6 +86,7 @@ function landingRow(c){
 }
 
 function dropQueue(){
+  endDrag();
   if (state !== 'input') return;
   for (let c = 0; c < COLS; c++){
     if (landingRow(c) < 0){ gameOver(); return; }
@@ -164,25 +166,37 @@ function gameOver(){
 }
 
 // ===== 입력 =====
-cv.addEventListener('pointerdown', e => {
+function toGame(e){
   const rect = cv.getBoundingClientRect();
-  const x = (e.clientX - rect.left) / rect.width * W;
-  const y = (e.clientY - rect.top) / rect.height * H;
+  return { x: (e.clientX - rect.left) / rect.width * W, y: (e.clientY - rect.top) / rect.height * H };
+}
+// 손을 떼면 가장 가까운 칸으로 맞춰서 줄 순서를 돌린다 (끝에서 밀려난 상자는 반대쪽으로)
+function endDrag(){
+  if (!dragging) return;
+  dragging = false;
+  const n = ((Math.round(dragX / CELL) % COLS) + COLS) % COLS;
+  if (n && queue.length) queue = queue.map((_, i) => queue[(i - n + COLS) % COLS]);
+  dragX = 0;
+}
+
+cv.addEventListener('pointerdown', e => {
+  const { x, y } = toGame(e);
 
   if (state === 'over'){ newGame(); return; }
   if (state !== 'input') return;
 
-  // 중단 상자 터치: 2개 골라서 자리 바꾸기
+  // 중단 줄: 좌우로 쭉 밀기
   if (y >= QY - 10 && y <= QY + CELL + 10 && x >= BX && x < BX + COLS * CELL){
-    const i = Math.floor((x - BX) / CELL);
-    if (sel < 0) sel = i;
-    else if (sel === i) sel = -1;
-    else { const t = queue[sel]; queue[sel] = queue[i]; queue[i] = t; sel = -1; }
+    dragging = true; dragStart = x; dragX = 0;
+    cv.setPointerCapture(e.pointerId);
     return;
   }
   // 하단 판 터치: 내리기
   if (y >= BY && y <= BY + ROWS * CELL) dropQueue();
 });
+cv.addEventListener('pointermove', e => { if (dragging) dragX = toGame(e).x - dragStart; });
+cv.addEventListener('pointerup', endDrag);
+cv.addEventListener('pointercancel', endDrag);
 addEventListener('keydown', e => { if (e.code === 'Space') dropQueue(); });
 
 // ===== 업데이트 =====
@@ -288,18 +302,20 @@ function draw(){
   ctx.fillStyle = '#f5a01b'; ctx.fillRect(0, 240, W, 112);
   rr(14, 252, W - 28, 92, 12); ctx.fillStyle = '#9b3fe0'; ctx.fill();
   rr(22, 260, W - 44, 76, 8); ctx.fillStyle = '#bfe6fa'; ctx.fill();
+  // 미는 동안 손가락 따라 돌아감 (줄 밖으로 나간 부분은 반대쪽에 보임)
+  const span = COLS * CELL;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(BX, QY - 12, span, CELL + 24); ctx.clip();
   queue.forEach((col, i) => {
-    const lift = i === sel ? -10 : 0;
-    if (i === sel){
-      rr(cellX(i) + 1, QY + lift - 2, CELL - 2, CELL + 4, 12);
-      ctx.fillStyle = '#fff'; ctx.fill();
-    }
-    drawBox(cellX(i), QY + lift, col, i === sel ? 1.08 : 0.92, 1);
+    const x = BX + (((cellX(i) + dragX - BX) % span) + span) % span;
+    drawBox(x, QY, col, 0.92, 1);
+    if (x + CELL > BX + span) drawBox(x - span, QY, col, 0.92, 1);
   });
+  ctx.restore();
 
   // 도움말
   ctx.fillStyle = '#fff'; ctx.font = '17px sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('위 상자 2개 터치 = 자리 바꾸기   |   아래 판 터치 = 내리기', W / 2, 371);
+  ctx.fillText('위 줄 좌우로 밀기 = 순서 돌리기   |   아래 판 터치 = 내리기', W / 2, 371);
 
   // 하단 판
   rr(BX - 18, BY - 12, COLS * CELL + 36, ROWS * CELL + 24, 16); ctx.fillStyle = '#1f6fe0'; ctx.fill();
