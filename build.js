@@ -85,6 +85,10 @@ const CSS = `:root{color-scheme:light dark;--bg:light-dark(#fdf3e1,#2a2018);--in
 html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 main{max-width:640px;margin:0 auto;padding:32px 16px 48px}
+.homebtn{float:right;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0 0 8px 12px;background:var(--card);color:var(--ink);border-radius:14px;box-shadow:0 3px 0 var(--line)}
+.homebtn svg{width:26px;height:26px}
+.homebtn:hover{color:#e2553f}
+.homebtn:focus-visible{outline:3px solid #e2553f;outline-offset:3px}
 a{color:inherit}
 h1{font-family:"Jua",sans-serif;font-size:34px;line-height:1.1;margin-bottom:8px}
 h2{font-family:"Jua",sans-serif;font-size:24px;line-height:1.2;margin:28px 0 8px}
@@ -202,10 +206,14 @@ function footer(base) {
 // 공통 머리말 (목록 페이지 말고 나머지 페이지 맨 위)
 const topLink = base => `<a class="home" href="${base}">${esc(config.siteName)}</a>`;
 
-function page({ title, desc, canonical, base, body, mainClass }) {
+// 오른쪽 위 집 모양 홈 버튼 (메인 말고 모든 내용 페이지)
+const homeBtn = base => `<a class="homebtn" href="${base || './'}" aria-label="처음으로" title="처음으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10v9.5h5v-5h3v5h5V10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg></a>`;
+
+function page({ title, desc, canonical, base, body, mainClass, home = true }) {
   return `${head({ title, desc, canonical })}
 <body>
 <main${mainClass ? ` class="${mainClass}"` : ''}>
+${home ? homeBtn(base) : ''}
 ${body}
 ${footer(base)}
 </main>
@@ -286,7 +294,7 @@ function buildIndex() {
 ${cards.join('\n')}
   </div>
 ${adSlot()}`;
-  write('index.html', page({ title: config.siteName, desc: config.lead, canonical: siteUrl, base: '', body }));
+  write('index.html', page({ title: config.siteName, desc: config.lead, canonical: siteUrl, base: '', body, home: false }));
 }
 
 // 분류 페이지: 진행 중, 실험 중, 접은 아이디어 순으로 묶음

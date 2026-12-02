@@ -18,6 +18,10 @@
 html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 main{max-width:640px;margin:0 auto;padding:32px 16px 48px}
+.homebtn{float:right;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0 0 8px 12px;background:var(--card);color:var(--ink);border-radius:14px;box-shadow:0 3px 0 var(--line)}
+.homebtn svg{width:26px;height:26px}
+.homebtn:hover{color:#e2553f}
+.homebtn:focus-visible{outline:3px solid #e2553f;outline-offset:3px}
 a{color:inherit}
 h1{font-family:"Jua",sans-serif;font-size:34px;line-height:1.1;margin-bottom:8px}
 h2{font-family:"Jua",sans-serif;font-size:24px;line-height:1.2;margin:28px 0 8px}
@@ -72,6 +76,7 @@ a.cat{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;gap:6
 </head>
 <body>
 <main>
+<a class="homebtn" href="../../" aria-label="처음으로" title="처음으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10v9.5h5v-5h3v5h5V10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg></a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="apple" viewBox="0 0 20 20"><ellipse cx="7.3" cy="11.5" rx="5.4" ry="6" fill="currentColor"/><ellipse cx="12.7" cy="11.5" rx="5.4" ry="6" fill="currentColor"/><ellipse cx="7" cy="9.5" rx="1.4" ry="2.1" fill="#fff" opacity=".45" transform="rotate(20 7 9.5)"/><path d="M10 6 L10.8 2.6" stroke="#6b4a2e" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="13" cy="3.6" rx="2.4" ry="1.1" fill="#4fa33a" transform="rotate(-25 13 3.6)"/></symbol></defs></svg>
 <a class="home" href="../../">부엌강아지 미니게임 실험실</a>
 <div class="head"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="6" y="6" width="27" height="27" rx="7" fill="#ff9a8a"/><rect x="36" y="6" width="27" height="27" rx="7" fill="#ffd166"/><rect x="66" y="6" width="27" height="27" rx="7" fill="#8fd18a"/>
