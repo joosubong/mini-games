@@ -13,7 +13,7 @@ canvas{display:block;margin:0 auto}
 <canvas id="c"></canvas>
 <script>
 // ===== 설정 (여기 숫자 바꿔가며 테스트) =====
-const COLS = 10;            // 가로 칸
+const COLS = 8;             // 가로 칸
 const ROWS = 13;            // 세로 칸
 const NUM_COLORS = 6;       // 색 개수 (줄이면 쉬워짐)
 const MATCH = 3;            // 몇 개 이상 붙으면 터지는지
@@ -27,7 +27,7 @@ const COLORS = ['#e8262b','#f58a1f','#f5d61b','#2fcf3a','#1f4fd8','#d61fd8'];
 // ===== 화면 배치 =====
 const W = 720, H = 1280;
 const CELL = 66;
-const BX = 30, BY = 385;          // 하단 판 왼쪽 위
+const BX = (W - COLS * CELL) / 2, BY = 385; // 하단 판 왼쪽 위 (가운데 정렬)
 const QY = 267;                   // 중단 줄 y
 const Q_ROW = (QY - BY) / CELL;   // 중단 위치를 판 기준 행으로 환산
 
@@ -300,14 +300,6 @@ function draw(){
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++){
     rr(cellX(c) + 3, cellY(r) + 3, CELL - 6, CELL - 6, 8);
     ctx.fillStyle = (r + c) % 2 ? '#7cc3ee' : '#6bb2e0'; ctx.fill();
-  }
-
-  // 내려갈 자리 미리보기
-  if (state === 'input'){
-    queue.forEach((col, c) => {
-      const r = landingRow(c);
-      if (r >= 0) drawBox(cellX(c), cellY(r), col, 0.8, 0.3);
-    });
   }
 
   // 같은 색 붙어있는 것 묶음 표시
