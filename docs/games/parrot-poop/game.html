@@ -10,8 +10,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f4ead8;font-family:-a
 .pill{background:#fffaf0e8;border-radius:999px;padding:6px 12px;font-size:14px;box-shadow:0 2px 6px #0002;display:flex;align-items:center;gap:6px}
 .bar{width:70px;height:8px;background:#ddd;border-radius:4px;overflow:hidden}
 .bar i{display:block;height:100%;width:100%;background:#6cc04a;transition:width .2s}
-#tools{position:fixed;left:10px;bottom:10px;display:flex;gap:8px}
-#shop{position:fixed;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px;width:170px}
+#side{position:fixed;right:10px;bottom:10px;display:flex;flex-direction:column;gap:10px;width:170px}
+#tools{display:flex;gap:6px}
+#tools .tool{flex:1;min-width:0}
+#shop{display:flex;flex-direction:column;gap:6px}
 button{font:inherit;border:0;border-radius:12px;padding:8px 10px;background:#fffaf0;box-shadow:0 2px 6px #0003;cursor:pointer;text-align:left}
 button small{display:block;color:#888;font-size:11px}
 button:disabled{opacity:.45;cursor:default}
@@ -37,6 +39,7 @@ button:disabled{opacity:.45;cursor:default}
 </div>
 <div id="rot"><button id="rl">⟲</button><button id="rr">⟳</button></div>
 <div id="help">드래그해서 똥을 닦아요! 여러 번 문질러야 닦여요. 오래 두면 굳어서 헤라로 더 많이 밀어야 해요<br>모이통(파란 그릇)이나 모이 칸을 눌러 밥을 채워요. 많이 먹으면 많이 싸요</div>
+<div id="side">
 <div id="tools">
   <button class="tool on" id="t0">물티슈<small>갓 싼 똥 (1)</small></button>
   <button class="tool" id="t1">헤라<small>굳은 똥 (2)</small></button>
@@ -49,6 +52,7 @@ button:disabled{opacity:.45;cursor:default}
   <button id="bTissue"><span>물티슈 넓게</span><b></b></button>
   <button id="bScraper"><span>헤라 강화</span><b></b></button>
   <button id="bRobot"><span>로봇청소기</span><b></b></button>
+</div>
 </div>
 <script type="module">
 import * as THREE from 'three';
