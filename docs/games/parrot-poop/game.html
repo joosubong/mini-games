@@ -6,25 +6,31 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#f4ead8;font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
 #game{position:fixed;inset:0}
-#hud{position:fixed;top:10px;left:10px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+#hud{position:fixed;top:10px;left:10px;right:72px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
 .pill{background:#fffaf0e8;border-radius:999px;padding:6px 12px;font-size:14px;box-shadow:0 2px 6px #0002;display:flex;align-items:center;gap:6px}
 .bar{width:70px;height:8px;background:#ddd;border-radius:4px;overflow:hidden}
 .bar i{display:block;height:100%;width:100%;background:#6cc04a;transition:width .2s}
-#side{position:fixed;right:10px;bottom:10px;display:flex;flex-direction:column;gap:10px;width:170px}
-#tools{display:flex;gap:6px}
-#tools .tool{flex:1;min-width:0}
-#shop{display:flex;flex-direction:column;gap:6px}
+#tools{position:fixed;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px}
+#tools .tool{min-width:96px}
+#shopBtn{position:fixed;top:10px;right:10px;width:52px;height:52px;padding:0;font-size:26px;text-align:center;border-radius:14px}
+#shopBtn.on{background:#ffd45c;box-shadow:0 0 0 2px #e0a800 inset,0 2px 6px #0003}
+#shopPanel{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:5;background:#fffaf0f5;border-radius:18px;box-shadow:0 6px 24px #0004;padding:12px;width:min(320px,calc(100vw - 24px))}
+#shopPanel[hidden]{display:none}
+#shopHead{display:flex;justify-content:space-between;align-items:center;margin:0 2px 10px;font-weight:bold;font-size:16px}
+#shopX{padding:4px 10px;font-size:16px;text-align:center}
+#shop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#shop button{aspect-ratio:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;padding:4px;text-align:center;font-size:12px;line-height:1.2;word-break:keep-all}
+#shop button i{font-style:normal;font-size:26px;line-height:1}
+#shop button b{color:#b8860b;white-space:nowrap;font-size:13px}
 button{font:inherit;border:0;border-radius:12px;padding:8px 10px;background:#fffaf0;box-shadow:0 2px 6px #0003;cursor:pointer;text-align:left}
 button small{display:block;color:#888;font-size:11px}
 button:disabled{opacity:.45;cursor:default}
 .tool{min-width:92px}
 .tool.on{background:#ffd45c;box-shadow:0 0 0 2px #e0a800 inset,0 2px 6px #0003}
-#shop button{display:flex;justify-content:space-between;align-items:center;font-size:13px}
-#shop button b{color:#b8860b;white-space:nowrap}
-#rot{position:fixed;top:10px;right:10px;display:flex;gap:6px}
-#rot button{font-size:20px;padding:6px 12px;text-align:center}
+#rot{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:150px;height:46px;display:flex;justify-content:space-between;align-items:center;padding:0 14px;border-radius:999px;font-size:22px;color:#6b5a44;touch-action:none;cursor:grab}
+#rot span{font-size:11px;color:#9a8a76}
 #foodPill{pointer-events:auto;cursor:pointer}
-#help{position:fixed;top:50px;left:50%;transform:translateX(-50%);background:#000a;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;pointer-events:none;transition:opacity .5s;text-align:center}
+#help{position:fixed;top:96px;left:50%;transform:translateX(-50%);background:#000a;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;pointer-events:none;transition:opacity .5s;text-align:center}
 .ft{position:fixed;pointer-events:none;font-weight:bold;font-size:15px;text-shadow:0 1px 0 #fff,0 0 3px #fff;animation:up .9s ease-out forwards;transform:translate(-50%,-50%)}
 @keyframes up{from{opacity:1;margin-top:0}to{opacity:0;margin-top:-40px}}
 </style>
@@ -37,21 +43,23 @@ button:disabled{opacity:.45;cursor:default}
   <div class="pill">🦜 <b id="pc">1</b>/12</div>
   <div class="pill" id="foodPill">🌾 모이 <div class="bar"><i id="fbar"></i></div><small id="fstate"></small></div>
 </div>
-<div id="rot"><button id="rl">⟲</button><button id="rr">⟳</button></div>
+<button id="rot" aria-label="화면 돌리기 (좌우로 밀기)">⟲<span>밀어서 돌리기</span>⟳</button>
+<button id="shopBtn" aria-label="상점">🛒</button>
 <div id="help">드래그해서 똥을 닦아요! 여러 번 문질러야 닦여요. 오래 두면 굳어서 헤라로 더 많이 밀어야 해요<br>모이통(파란 그릇)이나 모이 칸을 눌러 밥을 채워요. 많이 먹으면 많이 싸요</div>
-<div id="side">
 <div id="tools">
   <button class="tool on" id="t0">물티슈<small>갓 싼 똥 (1)</small></button>
   <button class="tool" id="t1">헤라<small>굳은 똥 (2)</small></button>
 </div>
+<div id="shopPanel" hidden>
+<div id="shopHead"><span>상점</span><button id="shopX" aria-label="닫기">✕</button></div>
 <div id="shop">
-  <button id="bFruit"><span>과일 간식</span><b></b></button>
-  <button id="bBowl"><span>모이통 크게</span><b></b></button>
-  <button id="bParrot"><span>앵무새 입양</span><b></b></button>
-  <button id="bTissuePow"><span>물티슈 여러 장</span><b></b></button>
-  <button id="bTissue"><span>물티슈 넓게</span><b></b></button>
-  <button id="bScraper"><span>헤라 강화</span><b></b></button>
-  <button id="bRobot"><span>로봇청소기</span><b></b></button>
+  <button id="bFruit"><i>🍎</i><span>과일 간식</span><b></b></button>
+  <button id="bBowl"><i>🥣</i><span>모이통 크게</span><b></b></button>
+  <button id="bParrot"><i>🦜</i><span>앵무새 입양</span><b></b></button>
+  <button id="bTissuePow"><i>🧻</i><span>물티슈 여러 장</span><b></b></button>
+  <button id="bTissue"><i>↔️</i><span>물티슈 넓게</span><b></b></button>
+  <button id="bScraper"><i>🪛</i><span>헤라 강화</span><b></b></button>
+  <button id="bRobot"><i>🤖</i><span>로봇청소기</span><b></b></button>
 </div>
 </div>
 <script type="module">
@@ -390,12 +398,43 @@ function fillBowl() {
 }
 document.getElementById('foodPill').onclick = fillBowl;
 function rotateCam(d) { camYawT += d * Math.PI / 2; }
-document.getElementById('rl').onclick = () => rotateCam(-1);
-document.getElementById('rr').onclick = () => rotateCam(1);
+// 회전 막대: 좌우로 끌면 따라 돌고, 놓으면 가까운 90도에 맞춤. 톡 누르면 누른 쪽으로 90도
+const rotEl = document.getElementById('rot');
+const QUARTER = Math.PI / 2, YAW0 = Math.PI / 4;
+let rotDrag = null;
+rotEl.addEventListener('pointerdown', e => {
+  try { rotEl.setPointerCapture(e.pointerId); } catch (_) {}
+  rotDrag = { x: e.clientX, start: camYawT, moved: false };
+});
+rotEl.addEventListener('pointermove', e => {
+  if (!rotDrag) return;
+  const dx = e.clientX - rotDrag.x;
+  if (Math.abs(dx) > 6) rotDrag.moved = true;
+  if (rotDrag.moved) camYawT = rotDrag.start - dx * QUARTER / 110;
+});
+const rotEnd = e => {
+  if (!rotDrag) return;
+  if (!rotDrag.moved) {
+    const r = rotEl.getBoundingClientRect();
+    rotateCam(e.clientX < r.left + r.width / 2 ? -1 : 1);
+  }
+  camYawT = YAW0 + Math.round((camYawT - YAW0) / QUARTER) * QUARTER;
+  rotDrag = null;
+};
+rotEl.addEventListener('pointerup', rotEnd);
+rotEl.addEventListener('pointercancel', rotEnd);
+
+// 상점 창 열고 닫기
+const shopPanel = document.getElementById('shopPanel'), shopBtn = document.getElementById('shopBtn');
+function setShop(open) { shopPanel.hidden = !open; shopBtn.classList.toggle('on', open); }
+shopBtn.onclick = () => setShop(shopPanel.hidden);
+document.getElementById('shopX').onclick = () => setShop(false);
 addEventListener('keydown', e => { if (e.key === 'q' || e.key === 'Q') rotateCam(-1); if (e.key === 'e' || e.key === 'E') rotateCam(1); });
 let helpHidden = false;
 function hideHelp() { if (!helpHidden) { helpHidden = true; document.getElementById('help').style.opacity = 0; } }
 const cv = renderer.domElement;
+// 방을 누르면 상점 창은 닫기
+cv.addEventListener('pointerdown', () => setShop(false));
 cv.addEventListener('pointerdown', e => {
   ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   ray.setFromCamera(ndc, cam);
