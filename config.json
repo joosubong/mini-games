@@ -12,6 +12,7 @@
     { "key": "nyamnyam", "name": "냠냠벌레" },
     { "key": "push-to-10", "name": "밀어서 10" },
     { "key": "post-office", "name": "우체국 손맛" },
-    { "key": "tetrispang", "name": "테트리스팡" }
+    { "key": "tetrispang", "name": "테트리스팡" },
+    { "key": "parrot-poop", "name": "앵무새 똥 치우기" }
   ]
 }

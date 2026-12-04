@@ -3,7 +3,7 @@
 ## 구조
 - `config.json`: 사이트 설정. `adsEnabled`, `adsenseClient`, `adsenseSlot`, `analyticsToken`, `contactEmail`(문의 메일, 비우면 안 나옴), `categories`(메인 화면 큰 분류 카드 순서: `[{ key, name }]`. 그림은 build.js 의 `CAT_ICON` 인라인 SVG)
 - `games.json`: 게임 목록. 항목 순서가 분류 페이지 안 카드 순서
-- 빌드가 만드는 분류 페이지: `category/<key>/` (진행 중, 실험 중, 접은 아이디어 순으로 묶음). 메인은 분류 카드 2x2
+- 빌드가 만드는 분류 페이지: `category/<key>/` (진행 중, 실험 중, 접은 아이디어 순으로 묶음). 메인은 분류 카드 한 줄에 두 개 (홀수면 마지막 카드 가운데)
 - `games/<slug>/game.html`: 게임 원본. 같은 폴더의 다른 파일(폰트, 라이선스 등, `.md` 제외)도 빌드가 그대로 복사
 - 빌드가 만드는 게임 페이지: `games/<slug>/` 소개 페이지 (게임하기, 하는 법 버튼, 랭킹, 만든 이야기, 광고 자리), `games/<slug>/play.html` 게임하기 페이지 (게임만 화면 가득, 구석에 나가기 버튼). 모두 build.js 템플릿에서 고친다
 - `pages/about.html`, `pages/privacy.html`, `pages/terms.html`: 본문만 적는 원본. `<!-- if:ads -->`, `<!-- if:analytics -->` ... `<!-- endif -->` 는 설정이 켜졌을 때만 남음. `<!-- mail -->` 자리에 문의 메일 링크가 들어감

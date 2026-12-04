@@ -130,8 +130,9 @@ a.sq{aspect-ratio:5/4;min-height:max-content;display:flex;flex-direction:column;
 .ad{margin:20px 0;min-height:100px;text-align:center}
 footer{margin-top:28px;font-size:13px;color:var(--sub)}
 footer a{color:var(--sub)}
-.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
-a.cat{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px;text-align:center}
+.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+a.cat{grid-column:span 2;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px;text-align:center}
+.cats a.cat:last-child:nth-child(odd){grid-column:2/span 2}
 .cat .name{font-size:24px}
 .cat svg{flex:1;width:100%;min-height:0}
 .cnt{font-size:14px;color:var(--sub);margin-top:-4px}
@@ -257,6 +258,17 @@ const CAT_ICON = {
     .map(([c, x, y]) => `<rect x="${x - 2}" y="${y - 2}" width="40" height="40" rx="10" fill="#fff"/><rect x="${x}" y="${y}" width="36" height="36" rx="8" fill="${c}"/>` +
       `<rect x="${x + 4}" y="${y + 3}" width="28" height="9" rx="4" fill="#fff" opacity=".35"/>` +
       `<path d="M${x + 11} ${y + 13} L${x + 25} ${y + 27} M${x + 25} ${y + 13} L${x + 11} ${y + 27}" stroke="#000" stroke-opacity=".28" stroke-width="5" stroke-linecap="round"/>`).join('\n'),
+  // 복셀 앵무새 + 바닥의 하얀 똥
+  'parrot-poop': `<rect x="30" y="66" width="10" height="8" fill="#5a5f66"/><rect x="46" y="66" width="10" height="8" fill="#5a5f66"/>
+<rect x="34" y="82" width="12" height="12" fill="#1e7502"/><rect x="34" y="76" width="12" height="8" fill="#33b00b"/>
+<rect x="24" y="32" width="40" height="36" fill="#33b00b"/><rect x="24" y="44" width="8" height="24" fill="#1e7502"/><rect x="56" y="44" width="8" height="24" fill="#1e7502"/>
+<rect x="28" y="56" width="32" height="12" fill="#80dc0e"/>
+<rect x="26" y="10" width="36" height="24" fill="#ed7106"/><rect x="26" y="10" width="36" height="8" fill="#d16202"/>
+<rect x="32" y="20" width="6" height="6" fill="#141419"/><rect x="50" y="20" width="6" height="6" fill="#141419"/>
+<rect x="38" y="26" width="12" height="6" fill="#e01500"/><rect x="40" y="32" width="8" height="5" fill="#e01500"/>
+<ellipse cx="76" cy="90" rx="13" ry="5" fill="#e8e2d0"/><ellipse cx="76" cy="86" rx="9" ry="4.5" fill="#fbfbf5"/><ellipse cx="76" cy="82" rx="5" ry="3.5" fill="#fbfbf5"/>
+<circle cx="77" cy="80" r="1.6" fill="#7a6a50"/>
+<path d="M66 72 Q68 68 66 64 M76 70 Q78 66 76 62 M86 72 Q88 68 86 64" stroke="#b8a37a" stroke-width="2" fill="none" stroke-linecap="round"/>`,
 };
 const catIcon = key => CAT_ICON[key] ? `<svg viewBox="0 0 100 100" aria-hidden="true">${CAT_ICON[key]}</svg>` : '';
 const catPath = key => `category/${key}/`;
@@ -278,7 +290,7 @@ function card(g, layout, base = '') {
     </a>`;
 }
 
-// 메인: 큰 분류 카드 2x2 (위에 이름, 아래에 그림)
+// 메인: 큰 분류 카드 두 개씩 (위에 이름, 아래에 그림). 홀수면 마지막 카드는 가운데
 function buildIndex() {
   const cards = categories.map(c => {
     const n = games.filter(g => g.category === c.key).length;

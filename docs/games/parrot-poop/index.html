@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<script>(function(){var p=function(e){e.preventDefault()};['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,p,{passive:false})});document.addEventListener('touchmove',function(e){if(e.touches.length>1)e.preventDefault()},{passive:false});})();</script>
+<title>앵무새 똥 치우기 | 부엌강아지 미니게임 실험실</title>
+<meta name="description" content="앵무새 키우기처럼 보이지만 사실은 똥 치우기 인크리멘탈, 3D 복셀">
+<link rel="canonical" href="https://joosubong.github.io/mini-games/games/parrot-poop/">
+<meta property="og:title" content="앵무새 똥 치우기 | 부엌강아지 미니게임 실험실">
+<meta property="og:description" content="앵무새 키우기처럼 보이지만 사실은 똥 치우기 인크리멘탈, 3D 복셀">
+<meta property="og:url" content="https://joosubong.github.io/mini-games/games/parrot-poop/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fdf3e1,#2a2018);--ink:light-dark(#4a3426,#f6e7d0);--card:light-dark(#fffaf0,#3a2c20);--line:light-dark(#e4cfae,#5a4430);--sub:light-dark(#7a6250,#cbb79f)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main{max-width:640px;margin:0 auto;padding:32px 16px 48px}
+.homebtn{float:right;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0 0 8px 12px;background:var(--card);color:var(--ink);border-radius:14px;box-shadow:0 3px 0 var(--line)}
+.homebtn svg{width:26px;height:26px}
+.homebtn:hover{color:#e2553f}
+.homebtn:focus-visible{outline:3px solid #e2553f;outline-offset:3px}
+a{color:inherit}
+h1{font-family:"Jua",sans-serif;font-size:34px;line-height:1.1;margin-bottom:8px}
+h2{font-family:"Jua",sans-serif;font-size:24px;line-height:1.2;margin:28px 0 8px}
+.lead{color:var(--sub);margin-bottom:24px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.three a.sq{aspect-ratio:auto;min-height:150px}
+.list{display:grid;gap:14px;margin-bottom:14px}
+a.card{display:block;text-decoration:none;color:inherit;background:var(--card);border-radius:16px;padding:16px 18px;box-shadow:0 3px 0 var(--line);transition:transform .15s}
+a.card:hover{transform:translateY(-2px)}
+a.card:focus-visible{outline:3px solid #e2553f;outline-offset:3px}
+a.sq{aspect-ratio:5/4;min-height:max-content;display:flex;flex-direction:column;justify-content:space-between;padding:14px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+.name{font-family:"Jua",sans-serif;font-size:22px;line-height:1.2}
+.sq .name{font-size:20px}
+.sub{display:block;font-family:"Jua",sans-serif;font-size:14px;line-height:1.35;color:var(--sub);margin-top:4px}
+.ln{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.ap{width:18px;height:18px;flex:none}
+.tag{font-size:13px;padding:2px 10px;border-radius:999px;white-space:nowrap;background:#e2553f;color:#fff;align-self:flex-start}
+.tag.try{background:#8b6b4a}
+.tag.old{background:#b3a593}
+.desc{color:var(--sub);font-size:15px}
+.home{display:inline-block;font-family:"Jua",sans-serif;font-size:17px;color:var(--sub);text-decoration:none;margin-bottom:18px}
+.home:hover{color:var(--ink)}
+.head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.head h1{margin:0}
+.meta{color:var(--sub);font-size:14px;margin-bottom:16px}
+.btns{display:flex;gap:10px;margin:4px 0 8px}
+.btn{flex:1;display:flex;align-items:center;justify-content:center;min-height:58px;font-family:"Jua",sans-serif;font-size:22px;background:#e2553f;color:#fff;text-decoration:none;border-radius:16px;box-shadow:0 4px 0 #a83727}
+.btn.sub2{background:#8b6b4a;box-shadow:0 4px 0 #5e4630}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #a83727}
+.btn:focus-visible{outline:3px solid #7cc36a;outline-offset:3px}
+.howto{background:var(--card);border-radius:16px;padding:4px 18px 8px;margin-top:14px;box-shadow:0 3px 0 var(--line)}
+.howto h2{margin-top:12px}
+.prose p{margin-bottom:10px}
+.prose ul{margin:0 0 10px 20px}
+.back{display:inline-block;margin-top:28px;font-family:"Jua",sans-serif;font-size:18px}
+.ranking{margin-top:28px;min-height:60px}
+.ad{margin:20px 0;min-height:100px;text-align:center}
+footer{margin-top:28px;font-size:13px;color:var(--sub)}
+footer a{color:var(--sub)}
+.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+a.cat{grid-column:span 2;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px;text-align:center}
+.cats a.cat:last-child:nth-child(odd){grid-column:2/span 2}
+.cat .name{font-size:24px}
+.cat svg{flex:1;width:100%;min-height:0}
+.cnt{font-size:14px;color:var(--sub);margin-top:-4px}
+.head svg{width:44px;height:44px;flex:none}
+@media (max-width:480px){.cat .name{font-size:19px}a.cat{padding:10px;gap:4px}.cnt{font-size:12px}}
+@media (max-width:480px){.sq .name{font-size:17px}.sub{font-size:12px}a.sq{padding:12px}.tag{font-size:12px;padding:2px 8px}}
+@media (prefers-reduced-motion:reduce){a.card{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<a class="homebtn" href="../../" aria-label="처음으로" title="처음으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10v9.5h5v-5h3v5h5V10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg></a>
+<div class="head"><h1>앵무새 똥 치우기</h1><span class="tag try">실험 중</span></div>
+<p class="meta">앵무새 키우기처럼 보이지만 사실은 똥 치우기 인크리멘탈, 3D 복셀</p>
+<div class="btns"><a class="btn" href="play.html">게임하기</a><a class="btn sub2" href="#howto" id="howtoBtn" aria-controls="howto" aria-expanded="false">하는 법</a></div>
+<section class="howto prose" id="howto" hidden><h2>하는 법</h2>
+<p>앵무새들이 방 안을 돌아다니며 똥을 싸요. 똥 위를 손가락으로 여러 번 문질러 닦으면 코인을 받아요.</p>
+<p>갓 싼 똥은 물티슈로 닦고, 오래 두어 굳은 똥은 헤라로 더 많이 밀어야 해요. 파란 모이통이나 모이 칸을 눌러 밥을 채워주세요. 많이 먹으면 많이 싸요.</p>
+<p>방이 깨끗하면 앵무새가 노래하며 코인을 더 줘요. 모은 코인으로 앵무새 입양, 도구 강화, 로봇청소기를 사서 더 많은 앵무새를 돌봐요.</p></section>
+<noscript><style>#howto[hidden]{display:block}</style></noscript>
+<script>(function(){var b=document.getElementById('howtoBtn'),s=document.getElementById('howto');
+function set(o){s.hidden=!o;b.setAttribute('aria-expanded',o)}
+if(location.hash==='#howto')set(true);
+b.addEventListener('click',function(e){e.preventDefault();set(s.hidden);if(!s.hidden)s.scrollIntoView({behavior:'smooth',block:'nearest'})});})();</script>
+<h2>만든 이야기</h2>
+<div class="prose"><p>앵무새 키우기 게임처럼 시작하지만, 해보면 하는 일은 거의 똥 치우기예요. 그 반전이 재미있을 것 같아서 똥 치우기를 중심으로 한 인크리멘탈 게임으로 만들어봤어요. 작은 블록을 쌓은 3D 복셀 그림으로 앵무새와 방을 꾸몄고, 닦는 손맛과 키우는 맛이 어떻게 섞이는지 실험 중이에요.</p></div>
+<a class="back" href="../../category/parrot-poop/">← 앵무새 똥 치우기 목록으로</a>
+<footer>만든 사람: 부엌강아지 · <a href="../../about.html">소개</a> · <a href="../../privacy.html">개인정보처리방침</a> · <a href="../../terms.html">이용약관</a> · <a class="mail" href="#" data-keep>문의</a><noscript> (메일 주소는 자바스크립트를 켜면 보여요)</noscript></footer>
+</main>
+<script>(function(){var m=String.fromCharCode.apply(null,[116,118,106,53,121,108,125,104,117,71,112,112,112,129,112,112,112,129].reverse().map(function(n){return n-7}));document.querySelectorAll('a.mail').forEach(function(a){a.href='mai'+'lto:'+m;if(!a.hasAttribute('data-keep'))a.textContent=m;});})();</script>
+</body>
+</html>
