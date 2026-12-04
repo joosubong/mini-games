@@ -60,6 +60,7 @@ button:disabled{opacity:.45;cursor:default}
   <button id="bTissue"><i>↔️</i><span>물티슈 넓게</span><b></b></button>
   <button id="bScraper"><i>🪛</i><span>헤라 강화</span><b></b></button>
   <button id="bRobot"><i>🤖</i><span>로봇청소기</span><b></b></button>
+  <button id="bRobotUp"><i>⚡</i><span>로봇 강화</span><b></b></button>
 </div>
 </div>
 <script type="module">
@@ -68,7 +69,9 @@ const PD = {"lovebird": [[1, 4, 8, "#d16202"], [2, 4, 8, "#d16202"], [3, 4, 8, "
 
 // ---------- settings (tweak here) ----------
 const CFG = {
-  poopMin: 6, poopMax: 10,     // seconds between poops per parrot (real life: 20 min)
+  poopMin: 4, poopMax: 7,      // seconds between poops per parrot (real life: 20 min)
+  bigChance: 0.3,              // 큰 똥이 나올 확률
+  bigSize: 1.6,                // 큰 똥 크기 배율 (닦는 횟수, 보상은 2배)
   hardenStart: 10, hardenAt: 20, // poop starts drying, then becomes hard
   freshHp: 3,                  // wipes needed for fresh poop
   hardHp: 8,                   // scrapes needed for hard poop
@@ -249,10 +252,12 @@ function spawnPoop(p) {
   const z = THREE.MathUtils.clamp(p.g.position.z + back.z + rand(-0.35, 0.35), -ROOM + 0.5, ROOM - 0.5);
   g.position.set(x, p.g.position.y + 0.4, z);
   g.rotation.y = Math.random() * 6;
-  g.scale.setScalar(PS);
+  // 큰 똥은 더 크고, 닦는 횟수와 보상이 2배
+  const big = Math.random() < CFG.bigChance, mul = big ? 2 : 1, ps = PS * (big ? CFG.bigSize : 1);
+  g.scale.setScalar(ps);
   scene.add(g);
   const landY = (Math.abs(x) < 0.85 && Math.abs(z) < 0.85) ? 0.25 : 0;
-  poops.push({ g, mw, x, z, landY, vy: 0, landed: false, age: 0, hard: false, hp: CFG.freshHp, maxHp: CFG.freshHp, lastHit: -9, splat: 0, targeted: null });
+  poops.push({ g, mw, x, z, landY, vy: 0, landed: false, age: 0, hard: false, hp: CFG.freshHp * mul, maxHp: CFG.freshHp * mul, lastHit: -9, splat: 0, targeted: null, big, mul, ps });
 }
 function removePoop(pp) {
   scene.remove(pp.g);
@@ -268,11 +273,14 @@ function addRobot() {
   box(0.16, 0.06, 0.16, '#7cf27c', 0.22, 0.2, 0, g);
   g.position.set(rand(-3, 3), 0, rand(2, 4));
   scene.add(g);
-  robots.push({ g, target: null, wander: null, speed: 1.8 });
+  robots.push({ g, target: null, wander: null });
 }
+// 로봇 강화: 단계마다 더 빨리 달리고 더 빨리 닦음
+const robotSpeed = () => 1.8 + 0.6 * S.robotLv;
+const robotRub = () => 0.4 * Math.pow(0.75, S.robotLv);
 
 // ---------- state / shop ----------
-const S = { coins: 0, tool: 0, tissueLv: 0, tissuePowLv: 0, scraperLv: 0, food: 60, foodMax: 100, bowlLv: 0, fruitT: 0 };
+const S = { coins: 0, tool: 0, tissueLv: 0, tissuePowLv: 0, scraperLv: 0, robotLv: 0, food: 60, foodMax: 100, bowlLv: 0, fruitT: 0 };
 const tissueR = () => 0.55 + 0.25 * S.tissueLv;
 const scraperDmg = () => 1 + S.scraperLv;
 const tissueDmg = () => 1 + S.tissuePowLv;
@@ -290,12 +298,14 @@ const SHOP = {
     buy: () => { S.tissueLv++; updateRing(); } },
   bScraper: { cost: () => Math.round(20 * Math.pow(2, S.scraperLv)), max: () => S.scraperLv >= 4,
     buy: () => S.scraperLv++ },
-  bRobot: { cost: () => Math.round(80 * Math.pow(2.5, robots.length)), max: () => robots.length >= 3,
+  bRobot: { cost: () => Math.round(1000 * Math.pow(2.5, robots.length)), max: () => robots.length >= 3,
     buy: () => addRobot() },
+  bRobotUp: { cost: () => Math.round(600 * Math.pow(2, S.robotLv)), max: () => S.robotLv >= 4,
+    need: () => robots.length > 0, needText: '로봇 먼저', buy: () => S.robotLv++ },
 };
 for (const id in SHOP) {
   document.getElementById(id).onclick = () => {
-    const s = SHOP[id]; if (s.max() || (s.active && s.active()) || S.coins < s.cost()) return;
+    const s = SHOP[id]; if (s.max() || (s.need && !s.need()) || (s.active && s.active()) || S.coins < s.cost()) return;
     S.coins -= s.cost(); s.buy(); refreshUI();
   };
 }
@@ -311,7 +321,7 @@ addEventListener('keydown', e => { if (e.key === '1') setTool(0); if (e.key === 
 
 function cleanliness() {
   let dirt = 0;
-  poops.forEach(p => { if (p.landed) dirt += p.hard ? 10 : 4; });
+  poops.forEach(p => { if (p.landed) dirt += (p.hard ? 10 : 4) * (p.big ? 1.5 : 1); });
   return Math.max(0, 100 - dirt);
 }
 function refreshUI() {
@@ -330,8 +340,9 @@ function refreshUI() {
   for (const id in SHOP) {
     const s = SHOP[id], el = document.getElementById(id);
     const act = s.active && s.active();
-    el.querySelector('b').textContent = s.max() ? 'MAX' : act ? Math.ceil(S.fruitT) + '초' : '🪙' + s.cost();
-    el.disabled = s.max() || act || S.coins < s.cost();
+    const need = s.need && !s.need();
+    el.querySelector('b').textContent = s.max() ? 'MAX' : need ? s.needText : act ? Math.ceil(S.fruitT) + '초' : '🪙' + s.cost();
+    el.disabled = s.max() || need || act || S.coins < s.cost();
   }
 }
 
@@ -377,13 +388,13 @@ function scrubAt(pt) {
     if (S.tool === 0) {
       if (pp.hard) { if (now - lastWarn > 0.8) { floatText(pp.g.position, '굳었어! 헤라로', '#c0392b'); lastWarn = now; } continue; }
       pp.hp -= tissueDmg(); pp.shake = 0.12;
-      if (pp.hp <= 0) { S.coins += CFG.rewardFresh; floatText(pp.g.position, '+' + CFG.rewardFresh); removePoop(pp); }
-      else { const k = 0.45 + 0.55 * pp.hp / pp.maxHp; pp.g.scale.set(PS * k, PS * k, PS * k); floatText(pp.g.position, '쓱', '#2c7fb8'); }
+      if (pp.hp <= 0) { const rw = CFG.rewardFresh * pp.mul; S.coins += rw; floatText(pp.g.position, '+' + rw); removePoop(pp); }
+      else { const k = 0.45 + 0.55 * pp.hp / pp.maxHp; pp.g.scale.set(pp.ps * k, pp.ps * k, pp.ps * k); floatText(pp.g.position, '쓱', '#2c7fb8'); }
     } else {
       if (!pp.hard) { if (now - lastWarn > 0.8) { floatText(pp.g.position, '물티슈로 닦아야 해', '#2c7fb8'); lastWarn = now; } continue; }
       pp.hp -= scraperDmg(); pp.shake = 0.15;
-      if (pp.hp <= 0) { S.coins += CFG.rewardHard; floatText(pp.g.position, '+' + CFG.rewardHard); removePoop(pp); }
-      else { const k = 0.5 + 0.5 * pp.hp / pp.maxHp; pp.g.scale.set(PS * 1.15 * k, PS * 0.6 * k, PS * 1.15 * k); floatText(pp.g.position, '슥슥', '#8a6d3b'); }
+      if (pp.hp <= 0) { const rw = CFG.rewardHard * pp.mul; S.coins += rw; floatText(pp.g.position, '+' + rw); removePoop(pp); }
+      else { const k = 0.5 + 0.5 * pp.hp / pp.maxHp; pp.g.scale.set(pp.ps * 1.15 * k, pp.ps * 0.6 * k, pp.ps * 1.15 * k); floatText(pp.g.position, '슥슥', '#8a6d3b'); }
     }
   }
   refreshUI();
@@ -516,14 +527,14 @@ function loop() {
       if (pp.g.position.y <= pp.landY) { pp.g.position.y = pp.landY; pp.landed = true; pp.splat = 1; }
       continue;
     }
-    if (pp.splat > 0) { pp.splat = Math.max(0, pp.splat - dt * 5); const s = 1 + pp.splat * 0.4; pp.g.scale.set(PS * s, PS / s, PS * s); if (pp.splat === 0) pp.g.scale.setScalar(PS); }
+    if (pp.splat > 0) { pp.splat = Math.max(0, pp.splat - dt * 5); const s = 1 + pp.splat * 0.4; pp.g.scale.set(pp.ps * s, pp.ps / s, pp.ps * s); if (pp.splat === 0) pp.g.scale.setScalar(pp.ps); }
     if (!pp.hard) {
       pp.age += dt;
       const k = THREE.MathUtils.clamp((pp.age - CFG.hardenStart) / (CFG.hardenAt - CFG.hardenStart), 0, 1);
       pp.mw.color.copy(FRESH).lerp(DRY, k);
       if (pp.age >= CFG.hardenAt) {
-        pp.hard = true; pp.hp = Math.max(2, Math.ceil(CFG.hardHp * pp.hp / pp.maxHp)); pp.maxHp = CFG.hardHp;
-        { const k = 0.5 + 0.5 * pp.hp / pp.maxHp; pp.g.scale.set(PS * 1.15 * k, PS * 0.6 * k, PS * 1.15 * k); }
+        pp.hard = true; pp.hp = Math.max(2, Math.ceil(CFG.hardHp * pp.mul * pp.hp / pp.maxHp)); pp.maxHp = CFG.hardHp * pp.mul;
+        { const k = 0.5 + 0.5 * pp.hp / pp.maxHp; pp.g.scale.set(pp.ps * 1.15 * k, pp.ps * 0.6 * k, pp.ps * 1.15 * k); }
         if (pp.targeted) { pp.targeted.target = null; pp.targeted = null; }
       }
     }
@@ -547,14 +558,14 @@ function loop() {
       tx = r.wander[0]; tz = r.wander[1];
     }
     const dx = tx - r.g.position.x, dz = tz - r.g.position.z, d = Math.hypot(dx, dz);
-    const sp = (r.target ? r.speed : r.speed * 0.4) * dt;
+    const sp = (r.target ? robotSpeed() : robotSpeed() * 0.4) * dt;
     if (d > 0.01) { r.g.position.x += dx / d * Math.min(sp, d); r.g.position.z += dz / d * Math.min(sp, d); r.g.rotation.y = Math.atan2(-dz, dx); }
     if (r.target && d < 0.35) {
       r.rub = (r.rub || 0) - dt;
       if (r.rub <= 0) {
-        r.rub = 0.4; const pp = r.target; pp.hp -= 1; pp.shake = 0.12;
-        if (pp.hp <= 0) { S.coins += CFG.rewardFresh; floatText(pp.g.position, '+' + CFG.rewardFresh, '#4a8f3a'); removePoop(pp); r.target = null; }
-        else { const k = 0.45 + 0.55 * pp.hp / pp.maxHp; pp.g.scale.set(PS * k, PS * k, PS * k); }
+        r.rub = robotRub(); const pp = r.target; pp.hp -= 1; pp.shake = 0.12;
+        if (pp.hp <= 0) { const rw = CFG.rewardFresh * pp.mul; S.coins += rw; floatText(pp.g.position, '+' + rw, '#4a8f3a'); removePoop(pp); r.target = null; }
+        else { const k = 0.45 + 0.55 * pp.hp / pp.maxHp; pp.g.scale.set(pp.ps * k, pp.ps * k, pp.ps * k); }
       }
     }
   }
