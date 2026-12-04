@@ -31,6 +31,7 @@ button:disabled{opacity:.45;cursor:default}
 #rot span{font-size:11px;color:#9a8a76}
 #foodPill{pointer-events:auto;cursor:pointer}
 #help{position:fixed;top:96px;left:50%;transform:translateX(-50%);background:#000a;color:#fff;padding:8px 14px;border-radius:10px;font-size:13px;pointer-events:none;transition:opacity .5s;text-align:center}
+#away{position:fixed;top:40%;left:50%;transform:translate(-50%,-50%);z-index:6;background:#fffaf0f2;color:#4a3426;padding:12px 18px;border-radius:14px;box-shadow:0 4px 16px #0003;font-size:15px;font-weight:bold;text-align:center;pointer-events:none;opacity:0;transition:opacity .5s}
 .ft{position:fixed;pointer-events:none;font-weight:bold;font-size:15px;text-shadow:0 1px 0 #fff,0 0 3px #fff;animation:up .9s ease-out forwards;transform:translate(-50%,-50%)}
 @keyframes up{from{opacity:1;margin-top:0}to{opacity:0;margin-top:-40px}}
 </style>
@@ -46,6 +47,7 @@ button:disabled{opacity:.45;cursor:default}
 <button id="rot" aria-label="화면 돌리기 (좌우로 밀기)">⟲<span>밀어서 돌리기</span>⟳</button>
 <button id="shopBtn" aria-label="상점">🛒</button>
 <div id="help">드래그해서 똥을 닦아요! 여러 번 문질러야 닦여요. 오래 두면 굳어서 헤라로 더 많이 밀어야 해요<br>모이통(파란 그릇)이나 모이 칸을 눌러 밥을 채워요. 많이 먹으면 많이 싸요</div>
+<div id="away"></div>
 <div id="tools">
   <button class="tool on" id="t0">물티슈<small>갓 싼 똥 (1)</small></button>
   <button class="tool" id="t1">헤라<small>굳은 똥 (2)</small></button>
@@ -72,12 +74,15 @@ const CFG = {
   poopMin: 4, poopMax: 7,      // seconds between poops per parrot (real life: 20 min)
   bigChance: 0.3,              // 큰 똥이 나올 확률
   bigSize: 1.6,                // 큰 똥 크기 배율 (닦는 횟수, 보상은 2배)
+  awayMax: 600,                // 화면을 내렸다 돌아올 때 따라잡는 최대 시간(초)
   hardenStart: 10, hardenAt: 20, // poop starts drying, then becomes hard
   freshHp: 3,                  // wipes needed for fresh poop
   hardHp: 8,                   // scrapes needed for hard poop
   singEvery: 4,                // parrot gives coins every N seconds
   rewardFresh: 2, rewardHard: 6,
 };
+let catchingUp = false; // 자리 비운 시간을 따라잡는 중인지
+const awayToast = document.getElementById('away');
 
 // ---------- renderer / scene ----------
 const scene = new THREE.Scene();
@@ -349,6 +354,7 @@ function refreshUI() {
 // ---------- floating text ----------
 const tmpV = new THREE.Vector3();
 function floatText(pos, text, color = '#b8860b') {
+  if (catchingUp) return; // 자리 비운 시간 따라잡는 중에는 글자 안 띄움
   tmpV.copy(pos).project(cam);
   const el = document.createElement('div');
   el.className = 'ft'; el.textContent = text; el.style.color = color;
@@ -459,9 +465,7 @@ addParrot('conure');
 refreshUI();
 const clock = new THREE.Clock();
 let uiT = 0;
-function loop() {
-  requestAnimationFrame(loop);
-  const dt = Math.min(clock.getDelta(), 0.05);
+function step(dt) {
   now += dt;
   const clean = cleanliness();
   if (Math.abs(camYawT - camYaw) > 0.001) { camYaw += (camYawT - camYaw) * Math.min(1, dt * 8); placeCam(); updateWalls(); }
@@ -507,7 +511,7 @@ function loop() {
     }
     // poop timer
     p.next -= dt * (fruit ? 1.7 : fed ? 1 : 0.35);
-    if (p.next <= 0) { p.next = rand(CFG.poopMin, CFG.poopMax); p.squat = 0.25; setTimeout(() => spawnPoop(p), 200); }
+    if (p.next <= 0) { p.next = rand(CFG.poopMin, CFG.poopMax); p.squat = 0.25; if (catchingUp) spawnPoop(p); else setTimeout(() => spawnPoop(p), 200); }
     // coins (sing)
     p.sing -= dt;
     if (p.sing <= 0) {
@@ -571,9 +575,37 @@ function loop() {
   }
 
   uiT -= dt;
-  if (uiT <= 0) { uiT = 0.2; refreshUI(); }
+  if (uiT <= 0 && !catchingUp) { uiT = 0.2; refreshUI(); }
+}
+function loop() {
+  requestAnimationFrame(loop);
+  step(Math.min(clock.getDelta(), 0.05));
   renderer.render(scene, cam);
 }
 loop();
+
+// ---------- 화면을 내렸다 돌아오면 비운 시간만큼 한꺼번에 진행 ----------
+// 브라우저는 숨긴 화면에서 루프를 멈추므로, 돌아왔을 때 그동안의 시간을 빠르게 돌린다
+let hiddenAt = null;
+function catchUp(sec) {
+  const coins0 = S.coins, poops0 = poops.length;
+  catchingUp = true;
+  try { for (let t = sec; t > 0; t -= 0.05) step(Math.min(0.05, t)); }
+  finally { catchingUp = false; }
+  clock.getDelta();
+  refreshUI();
+  const m = Math.floor(sec / 60), s = Math.round(sec % 60);
+  const gain = Math.floor(S.coins) - Math.floor(coins0), more = poops.length - poops0;
+  awayToast.innerHTML = `자리 비운 ${m ? m + '분 ' : ''}${s}초 동안<br>🪙 +${gain}` + (more > 0 ? ` · 똥 ${more}개 늘었어요` : '');
+  awayToast.style.opacity = 1;
+  clearTimeout(awayToast.t); awayToast.t = setTimeout(() => { awayToast.style.opacity = 0; }, 3500);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = performance.now(); return; }
+  if (hiddenAt === null) return;
+  const sec = Math.min((performance.now() - hiddenAt) / 1000, CFG.awayMax);
+  hiddenAt = null;
+  if (sec >= 1) catchUp(sec);
+});
 </script>
 </body></html>
