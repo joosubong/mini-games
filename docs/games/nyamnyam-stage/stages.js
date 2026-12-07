@@ -15,7 +15,7 @@ window.STAGES = [
   {"n":11,"chapter":2,"board":{"cols":7,"rows":10,"shape":null},"fruits":4,"moves":10,"goals":[{"type":"fruit","target":3,"count":15}],"obstacles":[],"star2":3,"star3":6,"memo":"과일 4종, 레몬 처음","intro":[]},
   {"n":12,"chapter":2,"board":{"cols":7,"rows":10,"shape":null},"fruits":4,"moves":10,"goals":[{"type":"chain","target":6,"count":3}],"obstacles":[],"star2":3,"star3":6,"memo":"긴 줄 먹기 처음","intro":[]},
   {"n":13,"chapter":2,"board":{"cols":8,"rows":14,"shape":null},"fruits":4,"moves":10,"goals":[{"type":"chain","target":8,"count":3}],"obstacles":[],"star2":3,"star3":6,"memo":"","intro":[]},
-  {"n":14,"chapter":2,"board":{"cols":8,"rows":14,"shape":null},"fruits":4,"moves":10,"goals":[{"type":"fruit","target":0,"count":25},{"type":"chain","target":6,"count":4}],"obstacles":[],"star2":3,"star3":6,"memo":"","intro":[]},
+  {"n":14,"chapter":2,"board":{"cols":8,"rows":14,"shape":null},"fruits":4,"moves":13,"goals":[{"type":"fruit","target":0,"count":25},{"type":"chain","target":6,"count":4}],"obstacles":[],"star2":3,"star3":6,"memo":"","intro":[]},
   {"n":15,"chapter":2,"board":{"cols":8,"rows":14,"shape":"stairs"},"fruits":4,"moves":20,"goals":[{"type":"chain","target":10,"count":2}],"obstacles":[],"star2":3,"star3":6,"memo":"판 모양 처음","intro":[]},
   {"n":16,"chapter":2,"board":{"cols":8,"rows":14,"shape":null},"fruits":4,"moves":18,"goals":[{"type":"fruit","target":1,"count":30},{"type":"fruit","target":3,"count":30}],"obstacles":[],"star2":3,"star3":6,"memo":"","intro":[]},
   {"n":17,"chapter":2,"board":{"cols":8,"rows":14,"shape":null},"fruits":4,"moves":20,"goals":[{"type":"chain","target":8,"count":5}],"obstacles":[],"star2":3,"star3":6,"memo":"","intro":[]},
