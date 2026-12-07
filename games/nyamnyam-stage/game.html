@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>냠냠 과일벌레 스테이지</title>
+<style>
+/* 갈무리 폰트 (SIL OFL, Galmuri-OFL.txt) */
+@font-face{font-family:"Galmuri11";src:url("Galmuri11.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Galmuri11";src:url("Galmuri11-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:light;--bg:#FDF3E1;--ink:#3B2418;--card:#FFFAF0;--red:#E8463A;--yellow:#F7C431;--green:#7CC044}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"Galmuri11",system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:12px;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;overflow:hidden}
+.px{image-rendering:pixelated;image-rendering:crisp-edges}
+button{font:inherit;font-weight:700;color:var(--ink);background:var(--card);border:4px solid var(--ink);border-radius:0;box-shadow:4px 4px 0 var(--ink);cursor:pointer;min-height:44px;padding:8px 14px}
+button:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
+button:focus-visible{outline:4px solid var(--yellow);outline-offset:2px}
+button:disabled{cursor:default;opacity:.45}
+button:disabled:active{transform:none;box-shadow:4px 4px 0 var(--ink)}
+button.red{background:var(--red);color:#fff}
+button.wide{display:block;width:100%}
+button.test{background:#E8D5B5;font-size:12px}
+
+/* 게임 화면 */
+#wrap{position:relative;max-width:540px;margin:0 auto;padding:6px 6px 0;display:flex;flex-direction:column;align-items:center;gap:6px}
+#hud{width:100%;display:flex;gap:6px;align-items:stretch}
+#hud button{flex:none;width:44px;padding:0;font-size:12px;box-shadow:2px 2px 0 var(--ink)}
+#hud button:active{transform:translate(2px,2px)}
+#hud #testClearBtn{width:auto;padding:0 6px}
+.stat{flex:1;background:var(--card);border:4px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:2px 6px;display:flex;flex-direction:column;justify-content:center;line-height:1.2;white-space:nowrap;overflow:hidden}
+.stat small{font-size:12px;opacity:.75}
+.stat b{font-size:18px;font-weight:700}
+.stat b.low{color:var(--red)}
+#goalBar{width:100%;display:flex;gap:6px}
+.goal{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:var(--card);border:4px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:2px 6px;min-height:36px;white-space:nowrap;overflow:hidden}
+.goal img{width:24px;height:24px;flex:none}
+.goal span{font-size:12px}
+.goal b{font-size:16px}
+.goal.done{background:#C9E59E}
+#boardBox{position:relative;border:4px solid var(--ink);box-shadow:4px 4px 0 var(--ink);line-height:0;background:var(--bg)}
+canvas#cv{touch-action:none;display:block}
+#msg{position:absolute;left:0;right:0;bottom:16px;font-size:24px;font-weight:700;color:var(--red);text-align:center;pointer-events:none;line-height:1.2;text-shadow:2px 0 0 #fff,-2px 0 0 #fff,0 2px 0 #fff,0 -2px 0 #fff}
+
+/* 스테이지 선택 */
+.screen{position:fixed;inset:0;background:var(--bg);z-index:4;overflow-y:auto;touch-action:pan-y}
+#selIn{max-width:540px;margin:0 auto;padding:16px 12px 40px;display:flex;flex-direction:column;gap:14px}
+#selHead{display:flex;align-items:center;gap:10px;justify-content:center}
+#artCv{display:block}
+#selHead h1{font-size:24px;font-weight:700;line-height:1.15;text-shadow:3px 3px 0 var(--yellow)}
+#selHead p{font-size:12px;margin-top:4px}
+#chapList{display:flex;flex-direction:column;gap:14px}
+.chap{background:var(--card);border:4px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:10px}
+.chap h2{font-size:16px;font-weight:700;margin-bottom:8px;display:flex;justify-content:space-between;gap:8px}
+.chap h2 small{font-size:12px;font-weight:400}
+.stGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.stBtn{padding:4px 2px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:3px 3px 0 var(--ink);border-width:3px}
+.stBtn b{font-size:16px;line-height:1}
+.stBtn .st{display:flex;gap:1px}
+.stBtn .st img{width:12px;height:12px}
+.stBtn.cur{background:var(--yellow)}
+#selFoot{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#selFoot button{font-size:12px;min-height:40px;padding:6px 12px}
+
+/* 창 */
+.ov{position:fixed;inset:0;background:rgba(59,36,24,.6);display:flex;align-items:center;justify-content:center;z-index:6;padding:16px}
+.hide{display:none!important}
+.panel{background:var(--card);border:4px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:20px 18px;text-align:center;width:min(100%,320px);display:flex;flex-direction:column;gap:12px}
+.panel h2{font-size:24px;font-weight:700;line-height:1.2}
+.rows{display:flex;flex-direction:column;gap:4px;font-size:12px;text-align:left;border-top:4px solid var(--ink);border-bottom:4px solid var(--ink);padding:8px 0}
+.rows div{display:flex;justify-content:space-between;gap:8px}
+.rows .t{opacity:.7}
+.btnRow{display:flex;gap:10px}
+.btnRow button{flex:1;padding:8px 6px}
+#rStars{display:flex;justify-content:center;gap:8px}
+#rStars img{width:48px;height:48px}
+.introPic{display:flex;justify-content:center;gap:12px}
+.introPic img{width:72px;height:72px;background:#C9E59E;border:4px solid var(--ink)}
+.introTxt{font-size:16px;line-height:1.5}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="hud">
+    <button id="pauseBtn" type="button" aria-label="일시정지">II</button>
+    <div class="stat"><small>스테이지</small><b id="stNum">1</b></div>
+    <div class="stat"><small>남은 횟수</small><b id="moves">0</b></div>
+    <button id="testClearBtn" class="test" type="button">바로<br>클리어</button><!-- TEST -->
+  </div>
+  <div id="goalBar"></div>
+  <div id="boardBox">
+    <canvas id="cv"></canvas>
+    <div id="msg"></div>
+  </div>
+</div>
+
+<div id="select" class="screen"><div id="selIn">
+  <div id="selHead">
+    <canvas id="artCv" class="px" width="20" height="14" aria-hidden="true"></canvas>
+    <div><h1>냠냠 과일벌레</h1><p>스테이지 모드 (테스트판)</p></div>
+  </div>
+  <div id="chapList"></div>
+  <div id="selFoot">
+    <button id="soundBtn" type="button"></button>
+    <button id="unlockBtn" class="test" type="button"></button><!-- TEST -->
+    <button id="resetBtn" class="test" type="button">기록 지우기</button><!-- TEST -->
+  </div>
+</div></div>
+
+<div id="introOv" class="ov hide"><div class="panel" role="dialog" aria-modal="true" aria-labelledby="introH">
+  <h2 id="introH">새 친구 등장!</h2>
+  <div id="introBody"></div>
+  <button id="introBtn" class="red wide" type="button">시작</button>
+</div></div>
+
+<div id="pauseOv" class="ov hide"><div class="panel" role="dialog" aria-modal="true" aria-labelledby="pauseH">
+  <h2 id="pauseH">잠깐 쉬어요</h2>
+  <button id="resumeBtn" class="red wide" type="button">계속하기</button>
+  <button id="pauseRetryBtn" class="wide" type="button">다시 하기</button>
+  <button id="pauseListBtn" class="wide" type="button">목록</button>
+  <button id="pauseSoundBtn" class="wide" type="button"></button>
+</div></div>
+
+<div id="resultOv" class="ov hide"><div class="panel" role="dialog" aria-modal="true" aria-labelledby="resultH">
+  <h2 id="resultH">클리어!</h2>
+  <div id="rStars"></div>
+  <div class="rows">
+    <div><span>스테이지</span><b id="rStage"></b></div>
+    <div><span>남은 횟수</span><b id="rMoves"></b></div>
+    <div><span>점수</span><b id="rScore"></b></div>
+    <div><span>이번 판 시간</span><b id="rTime"></b></div>
+    <div class="t"><span>장 누적 시간 (테스트)</span><b id="rChapTime"></b></div><!-- TEST -->
+  </div>
+  <div class="btnRow">
+    <button id="againBtn" type="button">다시</button>
+    <button id="nextBtn" class="red" type="button">다음</button>
+    <button id="listBtn" type="button">목록</button>
+  </div>
+</div></div>
+
+<script src="stages.js"></script>
+<script>
+{
+const MIN_CHAIN = 3;
+
+/* CORE START: 판 규칙 (화면과 상관없는 부분, 테스트 스크립트도 이 부분을 쓴다) */
+const BLOCK_HP = { stone: 2, nut: 3 };
+const COVER_HP = { leaf: 1, snow: 2, mud: 1, web: 1 };
+const DIR4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+// 무당벌레 구출: 그 줄 맨 아래에서 몇 칸 안에 들어오면 (1 이면 맨 아래 칸만)
+const BUG_SAVE_ROWS = 2;
+const isBlock = a => a && (a.k === 'stone' || a.k === 'nut');
+
+function makeBoard(st, rnd) {
+  const C = st.board.cols, R = st.board.rows;
+  const mask = st.board.shape ? STAGE_MASKS[st.board.shape].map(r => [...r].map(ch => ch !== '.'))
+    : Array.from({ length: R }, () => Array(C).fill(true));
+  const B = { st, C, R, mask, rnd: rnd || Math.random, grid: [], cover: [], flower: [], moves: st.moves, score: 0,
+    eaten: [0, 0, 0, 0, 0, 0, 0], chains: [], cleared: {}, initTypes: [], bugsTotal: 0, bugsSpawned: 0, bugsSaved: 0, bugMax: 1, shuffles: 0 };
+  for (let y = 0; y < R; y++) { B.grid.push(Array(C).fill(null)); B.cover.push(Array(C).fill(null)); B.flower.push(Array(C).fill(false)); }
+  // 줄마다 맨 위 칸: 새 과일은 여기서만 나온다
+  B.top = [];
+  for (let x = 0; x < C; x++) { let t = -1; for (let y = R - 1; y >= 0; y--) if (mask[y][x]) t = y; B.top.push(t); }
+  // 마스크에서 + 칸이 맨 위인 줄은 새 과일이 안 나옴 (판 중간에서 갑자기 생기지 않게)
+  B.spawn = B.top.map((t, x) => t >= 0 && !(st.board.shape && STAGE_MASKS[st.board.shape][t][x] === '+'));
+  st.obstacles.forEach(o => {
+    if (!B.initTypes.includes(o.type)) B.initTypes.push(o.type);
+    o.cells.forEach(([x, y]) => {
+      if (BLOCK_HP[o.type]) B.grid[y][x] = { k: o.type, hp: BLOCK_HP[o.type], vx: x, vy: y, q: [], hit: 0 };
+      else if (o.type === 'flower') B.flower[y][x] = true;
+      else B.cover[y][x] = { t: o.type, hp: COVER_HP[o.type] };
+    });
+  });
+  const bg = st.goals.find(g => g.type === 'bug');
+  if (bg) { B.bugsTotal = bg.count; B.bugMax = bg.count >= 2 ? 2 : 1; } // 한 번에 최대 2마리
+  // 과일 깔기: 이을 곳이 3군데 이상 될 때까지
+  // (끝까지 3군데가 안 되면 가장 많았던 판을 씀)
+  let bestN = -1, bestC = null;
+  for (let t = 0; t < 300; t++) {
+    for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) {
+      if (mask[y][x] && !isBlock(B.grid[y][x])) B.grid[y][x] = { k: 'f', c: randFruit(B), vx: x, vy: y - (R - y + 2) * 0.6, q: [[x, y]] };
+    }
+    const n = countMoves(B);
+    if (n >= 3) { bestC = null; break; }
+    if (n > bestN) { bestN = n; bestC = B.grid.map(row => row.map(a => a && a.c)); }
+  }
+  if (bestC) B.grid.forEach((row, y) => row.forEach((a, x) => { if (a && a.k === 'f') a.c = bestC[y][x]; }));
+  // 처음 무당벌레: 아래쪽 옆 칸이 많은 줄, 같으면 가운데에 가까운 줄
+  if (B.bugsTotal) {
+    const cols = [];
+    for (let x = 0; x < C; x++) if (topSeg(B, x).length >= 4) cols.push(x);
+    // 위에서 바닥까지 긴 줄만 (짧은 구간이면 너무 빨리 구출됨)
+    const longest = Math.max(0, ...cols.map(x => topSeg(B, x).length));
+    cols.splice(0, cols.length, ...cols.filter(x => topSeg(B, x).length >= longest - 2));
+    cols.sort((a, b) => bugColScore(B, b) - bugColScore(B, a) || Math.abs(a - (C - 1) / 2) - Math.abs(b - (C - 1) / 2) || a - b);
+    const pick = [];
+    for (const x of cols) if (pick.length < B.bugMax && !pick.some(p => Math.abs(p - x) < 2)) pick.push(x);
+    // 처음 무당벌레는 위에서 1/3 쯤
+    pick.forEach(x => { const s = topSeg(B, x), y = s[Math.floor(s.length / 3)]; const f = B.grid[y][x]; B.grid[y][x] = { k: 'bug', vx: f.vx, vy: f.vy, q: f.q }; B.bugsSpawned++; });
+  }
+  return B;
+}
+
+// 무당벌레 줄 고르기 점수: 그 줄 아래쪽 3칸의 양옆이 판 칸인 수 (구멍, 벽 옆은 먹기 어려움), 막힌 줄은 감점
+function bugColScore(B, x) {
+  const s = topSeg(B, x).slice(-3);
+  let k = 0;
+  s.forEach(y => { if (x > 0 && B.mask[y][x - 1]) k++; if (x < B.C - 1 && B.mask[y][x + 1]) k++; });
+  for (let y = 0; y < B.R; y++) if (isBlock(B.grid[y][x])) k -= 2; // 돌멩이, 밤송이 있는 줄은 피함
+  return k;
+}
+function randFruit(B) { return Math.floor(B.rnd() * B.st.fruits); }
+function fixedAt(B, x, y) { return isBlock(B.grid[y][x]) || (B.cover[y][x] && B.cover[y][x].t === 'web'); }
+// 그 줄에서 과일이 떨어져 들어갈 수 있는 칸 (위에서 아래 순서)
+function slotsOf(B, x) { const s = []; for (let y = 0; y < B.R; y++) if (B.mask[y][x] && !fixedAt(B, x, y)) s.push(y); return s; }
+// 과일이 드나들 수 있는 칸 (구멍, 돌멩이, 밤송이, 거미줄 칸은 벽)
+function openAt(B, x, y) { return x >= 0 && y >= 0 && x < B.C && y < B.R && B.mask[y][x] && !fixedAt(B, x, y); }
+function movableAt(B, x, y) { return openAt(B, x, y) && !!B.grid[y][x]; }
+// 세로 구간: (x, y) 가 속한, 구멍 없이 이어진 판 칸 줄 번호들. 무당벌레에게 구멍은 바닥
+function segRows(B, x, y) {
+  let a = y, b = y;
+  while (a > 0 && B.mask[a - 1][x]) a--;
+  while (b < B.R - 1 && B.mask[b + 1][x]) b++;
+  const out = []; for (let k = a; k <= b; k++) out.push(k);
+  return out;
+}
+// 무당벌레 구출 칸: 그 구간에서 맨 아래 BUG_SAVE_ROWS 칸. 판 모양으로만 정해서 판 내내 안 바뀜
+// (전에는 돌멩이, 거미줄 칸을 빼고 셌더니 장애물이 없어질 때마다 분홍 칸이 위아래로 옮겨 다녔음)
+function saveRows(B, x, y) { return segRows(B, x, y).slice(-BUG_SAVE_ROWS); }
+// 줄 맨 위 구간에서 무당벌레가 지나갈 수 있는 칸들
+function topSeg(B, x) { return B.top[x] < 0 ? [] : segRows(B, x, B.top[x]).filter(k => !fixedAt(B, x, k)); }
+function canLink(B, x, y) { return x >= 0 && y >= 0 && x < B.C && y < B.R && B.mask[y][x] && B.grid[y][x] && B.grid[y][x].k === 'f'; }
+
+// 같은 과일끼리 (대각선 포함) 이어진 덩어리 중 3개 이상인 것
+function groups(B) {
+  const seen = new Set(), out = [];
+  for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) {
+    if (!canLink(B, x, y) || seen.has(y * B.C + x)) continue;
+    const c = B.grid[y][x].c, st = [[x, y]], g = [];
+    seen.add(y * B.C + x);
+    while (st.length) {
+      const [px, py] = st.pop(); g.push([px, py]);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const X = px + dx, Y = py + dy;
+        if (canLink(B, X, Y) && !seen.has(Y * B.C + X) && B.grid[Y][X].c === c) { seen.add(Y * B.C + X); st.push([X, Y]); }
+      }
+    }
+    if (g.length >= MIN_CHAIN) out.push(g);
+  }
+  return out;
+}
+function countMoves(B) { return groups(B).length; }
+
+// 더 이을 곳이 없을 때: 과일 색만 섞는다 (장애물, 무당벌레는 그대로)
+function shuffleBoard(B) {
+  const cells = [];
+  for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) if (canLink(B, x, y)) cells.push(B.grid[y][x]);
+  const cols = cells.map(a => a.c);
+  for (let t = 0; t < 300; t++) {
+    if (t < 100) {
+      for (let i = cols.length - 1; i > 0; i--) { const j = Math.floor(B.rnd() * (i + 1)); [cols[i], cols[j]] = [cols[j], cols[i]]; }
+      cells.forEach((a, i) => a.c = cols[i]);
+    } else cells.forEach(a => a.c = randFruit(B)); // 섞어도 안 되면 새로 뽑기
+    if (countMoves(B) >= 2) break;
+  }
+  B.shuffles++;
+}
+
+function addClear(B, t) { B.cleared[t] = (B.cleared[t] || 0) + 1; }
+
+// 한 번 먹기: 판을 바꾸고 일어난 일을 돌려준다
+function eat(B, path) {
+  const n = path.length, c = B.grid[path[0][1]][path[0][0]].c;
+  const ev = { n, c, pts: n * 10 + (n - 2) * (n - 2) * 5, covers: [], hits: [], broken: [], flowers: [], rescued: [], spread: null };
+  B.score += ev.pts; B.moves--; B.chains.push(n); B.eaten[c] += n;
+  let mudGone = false;
+  path.forEach(([x, y]) => {
+    B.grid[y][x] = null;
+    const cv = B.cover[y][x];
+    if (cv) {
+      cv.hp--;
+      if (cv.hp <= 0) { B.cover[y][x] = null; addClear(B, cv.t); if (cv.t === 'mud') mudGone = true; }
+      ev.covers.push([x, y, cv.t, cv.hp]);
+    }
+    if (B.flower[y][x]) { B.flower[y][x] = false; B.moves++; addClear(B, 'flower'); ev.flowers.push([x, y]); }
+  });
+  // 옆 칸 돌멩이, 밤송이: 한 번 먹을 때 한 번씩 맞음
+  const hit = new Set();
+  path.forEach(([x, y]) => DIR4.forEach(([dx, dy]) => {
+    const X = x + dx, Y = y + dy;
+    if (X >= 0 && Y >= 0 && X < B.C && Y < B.R && isBlock(B.grid[Y][X])) hit.add(Y * B.C + X);
+  }));
+  hit.forEach(i => {
+    const x = i % B.C, y = (i - x) / B.C, a = B.grid[y][x];
+    a.hp--; a.hit = 0.3;
+    if (a.hp <= 0) { B.grid[y][x] = null; addClear(B, a.k); ev.broken.push([x, y, a.k]); } else ev.hits.push([x, y, a.k]);
+  });
+  settle(B, ev);
+  if (!mudGone) spreadMud(B, ev);
+  return ev;
+}
+
+// 채우기와 무당벌레 구출을 더 바뀔 게 없을 때까지
+function settle(B, ev) {
+  for (let k = 0; k < 50; k++) {
+    fill(B);
+    let saved = false;
+    for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) {
+      const a = B.grid[y][x];
+      if (a && a.k === 'bug' && saveRows(B, x, y).includes(y)) { B.grid[y][x] = null; B.bugsSaved++; ev.rescued.push({ a, x, y }); saved = true; }
+    }
+    if (!saved) break;
+  }
+}
+
+// 빈칸 채우기
+// 1) 바로 위 과일이 한 칸씩 떨어짐 (벽에서 멈춤), 줄 맨 위 칸이 비면 새 과일
+// 2) 더 못 떨어지면 벽 바로 아래 빈칸으로 대각선 위 과일이 하나 미끄러져 들어오고 다시 1)
+function fill(B) {
+  const born = Array(B.C).fill(0);
+  // 이번에 무당벌레가 나올 줄 하나 (아래쪽 옆 칸이 많은 줄 중에서)
+  let need = Math.min(B.bugMax - (B.bugsSpawned - B.bugsSaved), B.bugsTotal - B.bugsSpawned), bugCol = -1;
+  let cand = [];
+  const fresh = new Set();   // 이번에 새로 생긴 과일 (무당벌레로 바꿀 후보)
+  if (need > 0) {
+    for (let x = 0; x < B.C; x++) if (B.spawn[x] && openAt(B, x, B.top[x]) && topSeg(B, x).length >= BUG_SAVE_ROWS + 2) cand.push(x);
+    const longest = Math.max(0, ...cand.map(x => topSeg(B, x).length));
+    cand = cand.filter(x => topSeg(B, x).length >= longest - 2); // 긴 줄만
+    const best = Math.max(0, ...cand.map(x => bugColScore(B, x)));
+    cand = cand.filter(x => bugColScore(B, x) >= best - 1);
+    if (cand.length) bugCol = cand[Math.floor(B.rnd() * cand.length)];
+  }
+  const move = (fx, fy, tx, ty) => {
+    const a = B.grid[fy][fx];
+    B.grid[fy][fx] = null; B.grid[ty][tx] = a;
+    if (!B.noAnim) a.q.push([tx, ty]);
+  };
+  let flip = false;
+  for (let it = 0; it < 3000; it++) {
+    let moved = true;
+    while (moved) {
+      moved = false;
+      for (let y = B.R - 1; y >= 0; y--) for (let x = 0; x < B.C; x++) {
+        if (!openAt(B, x, y) || B.grid[y][x]) continue;
+        if (movableAt(B, x, y - 1)) { move(x, y - 1, x, y); moved = true; }
+        else if (y === B.top[x] && B.spawn[x]) {
+          const a = { k: 'f', c: randFruit(B), vx: x, vy: y - 1 - born[x], q: [[x, y]] };
+          if (x === bugCol && need > 0) { a.k = 'bug'; delete a.c; B.bugsSpawned++; need--; bugCol = -1; }
+          else if (need > 0) fresh.add(a);
+          born[x]++;
+          B.grid[y][x] = a; moved = true;
+        }
+      }
+    }
+    // 대각선: 벽 바로 아래 빈칸만 (위 칸이 구멍, 돌멩이, 밤송이, 거미줄), 가장 아래부터 하나씩, 왼쪽 오른쪽 번갈아
+    // 들어온 과일은 다음 차례에 그 줄을 따라 아래로 떨어진다
+    let slid = false;
+    for (let y = B.R - 1; y >= 1 && !slid; y--) for (let x = 0; x < B.C && !slid; x++) {
+      if (!openAt(B, x, y) || B.grid[y][x] || (y === B.top[x] && B.spawn[x]) || openAt(B, x, y - 1)) continue;
+      for (const d of flip ? [1, -1] : [-1, 1]) if (movableAt(B, x + d, y - 1)) { move(x + d, y - 1, x, y); slid = true; flip = !flip; break; }
+    }
+    if (!slid) break;
+  }
+  // 고른 줄에 새 과일이 안 들어와서 무당벌레가 못 나왔으면: 이번에 새로 생긴 과일 하나를 무당벌레로 바꿈
+  // (구출하면 그 차례에 바로 다음 무당벌레가 나오게). 바닥 구출 칸에 있는 과일은 빼고, 긴 줄을 먼저, 위쪽 과일을 먼저
+  if (need > 0 && fresh.size) {
+    const list = [];
+    for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) {
+      const a = B.grid[y][x];
+      if (a && fresh.has(a) && !fixedAt(B, x, y) && !saveRows(B, x, y).includes(y)) list.push({ a, x, y, good: cand.includes(x) });
+    }
+    const good = list.filter(o => o.good);
+    let pool = good.length ? good : list;
+    const topY = Math.min(...pool.map(o => o.y));
+    pool = pool.filter(o => o.y === topY);
+    while (need > 0 && pool.length) {
+      const o = pool.splice(Math.floor(B.rnd() * pool.length), 1)[0];
+      o.a.k = 'bug'; delete o.a.c; B.bugsSpawned++; need--;
+    }
+  }
+  // 그래도 빈칸이면 사방이 벽으로 막힌 칸: 그 자리에 새 과일 (판 만들 때 이런 칸이 안 생기게 했지만 혹시 몰라서)
+  for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) {
+    if (openAt(B, x, y) && !B.grid[y][x]) { B.grid[y][x] = { k: 'f', c: randFruit(B), vx: x, vy: y, q: [] }; B.sealed = (B.sealed || 0) + 1; }
+  }
+}
+
+// 진흙: 이번에 하나도 못 치웠으면 옆 칸으로 하나 퍼짐
+function spreadMud(B, ev) {
+  const cand = [];
+  for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) {
+    if (!B.cover[y][x] || B.cover[y][x].t !== 'mud') continue;
+    DIR4.forEach(([dx, dy]) => {
+      const X = x + dx, Y = y + dy;
+      if (canLink(B, X, Y) && !B.cover[Y][X] && !B.flower[Y][X]) cand.push([X, Y]);
+    });
+  }
+  if (!cand.length) return;
+  const [x, y] = cand[Math.floor(B.rnd() * cand.length)];
+  B.cover[y][x] = { t: 'mud', hp: 1 };
+  ev.spread = [x, y];
+}
+
+function remaining(B, t) {
+  let r = 0;
+  for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) {
+    if (t === 'flower') { if (B.flower[y][x]) r++; }
+    else if (BLOCK_HP[t]) { if (B.grid[y][x] && B.grid[y][x].k === t) r++; }
+    else if (B.cover[y][x] && B.cover[y][x].t === t) r++;
+  }
+  return r;
+}
+
+// 목표 진행 [한 것, 목표]
+function goalProg(B, g) {
+  switch (g.type) {
+    case 'fruit': return [Math.min(B.eaten[g.target], g.count), g.count];
+    case 'score': return [Math.min(B.score, g.count), g.count];
+    case 'chain': return [Math.min(B.chains.filter(n => n >= g.target).length, g.count), g.count];
+    case 'bug': return [Math.min(B.bugsSaved, g.count), g.count];
+    case 'clear': {
+      const ts = g.target === 'all' ? B.initTypes : [g.target];
+      let d = 0, r = 0;
+      ts.forEach(t => { d += B.cleared[t] || 0; r += remaining(B, t); });
+      return [d, d + r];
+    }
+  }
+  return [0, 1];
+}
+function allDone(B) { return B.st.goals.every(g => { const p = goalProg(B, g); return p[0] >= p[1]; }); }
+function starsFor(B) { return B.moves >= B.st.star3 ? 3 : B.moves >= B.st.star2 ? 2 : 1; }
+/* CORE END */
+
+/* 도트 그림 (글자 하나가 한 칸, . 은 빈칸) */
+const BASE_PAL = { K: '#3B2418', S: '#7A4A2A', L: '#3E8A2A' };
+const ALL_FRUITS = {
+  apple: { name: '사과', pal: { R: '#E8463A', D: '#B52F25', H: '#FF9A8A' }, map: [
+    '......SLL...', '.....SLLLL..', '..KKKSKKK...', '.KRRRRRRRK..', 'KRHHRRRRRRK.', 'KRHRRRRRRRK.',
+    'KRRRRRRRRDK.', 'KRRRRRRRRDK.', 'KRRRRRRRDDK.', '.KRRRRRDDK..', '..KKRRDKK...', '....KKK.....'] },
+  watermelon: { name: '수박', pal: { G: '#3FA34D', g: '#1F6B2E', D: '#2A7E38', H: '#9BE08A' }, map: [
+    '....KKKK....', '..KKGgGgKK..', '.KGgGGgGGgK.', '.KgGGgGGgGK.', 'KGgGGgGGgGGK', 'KGgHGgGGgGGK',
+    'KHgGGgGGgGGK', 'KGgGGgGGgGDK', '.KgGGgGGgDK.', '.KGgGGgGDgK.', '..KKGgGDKK..', '....KKKK....'] },
+  grape: { name: '포도', pal: { P: '#9A5BCF', D: '#6B3A9A', H: '#D2A8F5' }, map: [
+    '.....SLL....', '....SLLLL...', '..KKKSKKK...', '.KPHPDPHPK..', '.KPPDPPPDK..', 'KPHPDPHPDPK.',
+    'KPPDPPPDPPK.', '.KPHPDPHPK..', '.KPPDPPDPK..', '..KPHPDPK...', '...KPPDK....', '....KKK.....'] },
+  lemon: { name: '레몬', pal: { Y: '#F7D531', D: '#D3A41C', H: '#FFF6B0' }, map: [
+    '............', '......LL....', '....KKLK....', '..KKYYYYKK..', '.KYHHYYYYYK.', 'KYYHYYYYYYYK',
+    'KYYYYYYYYYDK', '.KYYYYYYYDK.', '..KKYYYDKK..', '....KKKK....', '............', '............'] },
+  orange: { name: '오렌지', pal: { O: '#FF9A2E', o: '#E87A10', D: '#D0661A', H: '#FFD3A0' }, map: [
+    '.....SL.....', '....KSLLK...', '..KKOOOOKK..', '.KOHHOOOOOK.', '.KOHOOoOOOK.', 'KOOOOOOOoOOK',
+    'KOOoOOOOOODK', 'KOOOOOoOOODK', '.KOOOOOOODK.', '.KOOoOOODDK.', '..KKOOODKK..', '....KKKK....'] },
+  blueberry: { name: '블루베리', pal: { B: '#3F8FE0', b: '#1E4E8C', D: '#2A63A8', H: '#A8D0FF' }, map: [
+    '............', '....KKKK....', '..KKBBBBKK..', '.KBHBKKBBBK.', '.KBHKbbKBBK.', 'KBBBKbbKBBBK',
+    'KBBBBKKBBBDK', 'KBBBBBBBBBDK', '.KBBBBBBBDK.', '.KBBBBBBDDK.', '..KKBBBDKK..', '....KKKK....'] },
+};
+// 스테이지 과일 순서 (과일 수가 k 면 앞에서 k 개)
+const FRUITS = ['apple', 'watermelon', 'grape', 'lemon', 'blueberry', 'orange'].map(k => ALL_FRUITS[k]);
+const WORM_PAL = { G: '#A8D85A', W: '#FFFFFF', B: '#3B2418', P: '#FF9AA8', K: '#3B2418' };
+const WORM_HEAD = ['..KKKKKK..', '.KGGGGGGK.', 'KGWWGGWWGK', 'KGWBGGWBGK', 'KGGGGGGGGK', 'KPGGGGGGPK', 'KGGGKKGGGK', '.KGGGGGGK.', '..KKKKKK..'];
+
+// 장애물 도트 그림 (12x12)
+const OBS_ART = {
+  // 벌레가 갉아 먹은 나뭇잎 (16x16): 불투명하게 그리고, 구멍(.)으로 뒤의 과일이 보임. E = 갉아 먹힌 테두리
+  leaf: { pal: { L: '#4FA832', H: '#B5E58A', E: '#D9C25A' }, map: [
+    '.....KKKKKK.....',
+    '...KKLLLHLEEEK..',
+    '..KLLLLLHE...EK.',
+    '.KLLLLLLHE....EK',
+    'KEEELLLLHE....EK',
+    '....EELLHE....EK',
+    '.....ELLHLE..ELK',
+    '.....ELLHLLEELLK',
+    '.....ELLHLLLLLLK',
+    '....EELLHLLEEEEE',
+    'KEEELLLLHLE.....',
+    '.KLLLLLLHE......',
+    '..KLLLLLHE......',
+    '...KLLLLHLE.....',
+    '....KKKKSKE.....',
+    '........S.......'] },
+  snow: { pal: { W: '#FFFFFF', B: '#CFE8FF', D: '#8FB8E0' }, map: [
+    '............', '............', '....KKKK....', '..KKWWWWKK..', '.KWWWWWWBWK.', '.KWWWWWWWBK.',
+    'KWWWWWWWWWBK', 'KWWBWWWWWWBK', 'KWWWWWBWWBBK', 'KBWWWWWWBBDK', '.KBBBBBBBDK.', '..KKKKKKKK..'] },
+  snowThin: { pal: { W: '#FFFFFF', B: '#CFE8FF', D: '#8FB8E0' }, map: [
+    '............', '............', '............', '............', '............', '............',
+    '..KK....KK..', '.KWWK..KWWK.', 'KWWWWKKWWBWK', 'KBWWWWWWBBDK', '.KBBBBBBBDK.', '..KKKKKKKK..'] },
+  stone: { pal: { G: '#9A9A9A', D: '#6E6E6E', H: '#C8C8C8' }, map: [
+    '............', '...KKKKKK...', '..KGGHHGGK..', '.KGHHGGGGGK.', 'KGHGGGGGGGDK', 'KGGGGGGDGGDK',
+    'KGGGGGGGGGDK', 'KGGDGGGGGDDK', 'KGGGGGGGDDDK', '.KGGGGGDDDK.', '..KKKKKKKK..', '............'] },
+  nut: { pal: { B: '#8A5A2A', Y: '#D8B048', D: '#5A3A1A' }, map: [
+    '.Y..Y..Y..Y.', '..YKKYKKKY..', '.YKBBBBBBKY.', '..KBYBBYBK..', 'YKBBBBBBBBKY', '.KBYBBBBYBK.',
+    '.KBBBBYBBBK.', 'YKBBYBBBBDKY', '..KBBBBYDK..', '.YKBBBBDDKY.', '..YKKYKKKY..', '.Y..Y..Y..Y.'] },
+  web: { pal: { W: '#FFFFFF', g: '#D8D8D8' }, map: [
+    'W....W....W.', '.W...W...W..', '..WWWWWWW...', '..Wg.W.gW...', '..W.WWW.W...', 'WWWWWgWWWWWW',
+    '..W.WWW.W...', '..Wg.W.gW...', '..WWWWWWW...', '.W...W...W..', 'W....W....W.', '.....W......'] },
+  mud: { pal: { M: '#8A5A2A', m: '#6B4220', H: '#B07A40' }, map: [
+    '............', '..KKK..KKK..', '.KMMMKKMMMK.', 'KMHMMMMMMMMK', 'KMMMMmMMMMK.', '.KMMMMMMmMMK',
+    'KMMmMMMMMMMK', 'KMMMMMHMMMK.', '.KMMMMMMMmMK', 'KMMHMmMMMMMK', '.KKMMKKMMKK.', '...KK..KK...'] },
+  bug: { pal: { R: '#E8463A', W: '#FFFFFF', H: '#FF9A8A' }, map: [
+    '...K....K...', '....K..K....', '...KKKKKK...', '..KKWKKWKK..', '.KRRRKKRRRK.', 'KRHKRKKRKRRK',
+    'KRHRRKKRRRRK', 'KRKRRKKRRKRK', 'KRRRRKKRRRRK', '.KRRKKKKRRK.', '..KRRKKRRK..', '...KKKKKK...'] },
+  flower: { pal: { P: '#FF8FB8', H: '#FFD6E6', Y: '#F7C431' }, map: [
+    '....KKKK....', '...KPPPPK...', '.KKKPHPPKKK.', 'KPPKPPPPKPPK', 'KPHPKYYKPPPK', '.KPPYYYYPPK.',
+    '.KPPYYYYPPK.', 'KPPPKYYKPPPK', 'KPPKPPPPKPPK', '.KKKPPPPKKK.', '...KPPPPK...', '....KKKK....'] },
+  crack1: { pal: {}, map: [
+    '............', '............', '......K.....', '......K.....', '.....K......', '.....KK.....',
+    '....K..K....', '...K....K...', '...K........', '............', '............', '............'] },
+  crack2: { pal: {}, map: [
+    '............', '............', '............', '.........K..', '........K...', '..K.....K...',
+    '..KK..KK....', '....KK......', '.......K....', '.......KK...', '............', '............'] },
+};
+const STAR_MAP = ['....KK....', '...KYYK...', '...KYYK...', 'KKKKYYKKKK', 'KYYYYYYYYK', '.KYYYYYYK.', '..KYYYYK..', '.KYYKKYYK.', '.KYK..KYK.', '.KK....KK.'];
+
+function paintMap(c2, map, pal, ox, oy) {
+  map.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch === '.' || !pal[ch]) return;
+    c2.fillStyle = pal[ch]; c2.fillRect(ox + x, oy + y, 1, 1);
+  }));
+}
+function sprite(map, pal) {
+  const c = document.createElement('canvas');
+  c.width = map[0].length; c.height = map.length;
+  paintMap(c.getContext('2d'), map, pal, 0, 0);
+  return c;
+}
+FRUITS.forEach(f => { f.pal = Object.assign({}, BASE_PAL, f.pal); f.img = sprite(f.map, f.pal); f.url = f.img.toDataURL(); });
+Object.values(OBS_ART).forEach(o => { o.pal = Object.assign({}, BASE_PAL, o.pal); o.img = sprite(o.map, o.pal); o.url = o.img.toDataURL(); });
+const HEAD_IMG = sprite(WORM_HEAD, WORM_PAL), HEAD_URL = HEAD_IMG.toDataURL();
+const STAR_ON = sprite(STAR_MAP, { K: '#3B2418', Y: '#F7C431' }).toDataURL();
+const STAR_OFF = sprite(STAR_MAP, { K: '#3B2418', Y: '#E8D5B5' }).toDataURL();
+
+const OBS_INFO = {
+  leaf: { name: '나뭇잎', text: '나뭇잎 아래 과일을 먹으면 나뭇잎이 사라져요' },
+  stone: { name: '돌멩이', text: '바로 옆 과일을 2번 먹으면 돌멩이가 깨져요' },
+  web: { name: '거미줄', text: '거미줄 과일은 안 떨어져요. 먹으면 풀려요' },
+  mud: { name: '진흙', text: '진흙을 못 치운 차례엔 진흙이 옆으로 퍼져요' },
+  bug: { name: '무당벌레', text: '무당벌레를 바닥(분홍 칸)까지 내려 주세요' },
+  nut: { name: '밤송이', text: '바로 옆 과일을 3번 먹으면 밤송이가 깨져요' },
+  snow: { name: '눈', text: '눈 덮인 과일은 2번 먹어야 눈이 녹아요' },
+  flower: { name: '꽃', text: '꽃 위 과일을 먹으면 먹기 횟수 +1' },
+};
+
+/* 상태 */
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+let cs = 40, W, H, dpr = 1;
+let B = null, stage = null, path = [], dragging = false;
+let state = 'select', anim = null, popups = [], ghosts = [], msgTimer = 0, lastT = 0;
+let playTime = 0, ending = null, timeSaved = 0;
+
+/* 기록 (기존 게임과 안 겹치는 키) */
+const REC = 'nyamStage_v1_';
+const lsGet = (k, d) => { try { const v = localStorage.getItem(REC + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(REC + k, JSON.stringify(v)); } catch (e) {} };
+let stars = lsGet('stars', []);
+let unlockAll = lsGet('unlockAll', false); // TEST
+const isOpen = n => n === 1 || (stars[n - 2] || 0) > 0 || unlockAll;
+function fmtTime(sec) { sec = Math.floor(sec); const m = Math.floor(sec / 60), s2 = sec % 60; return m ? m + '분 ' + s2 + '초' : s2 + '초'; }
+// 장 누적 시간 (TEST): 판을 끝내거나 나갈 때 그 판 시간을 더한다
+function commitTime() {
+  if (!stage) return;
+  const add = playTime - timeSaved;
+  if (add > 0) { const k = 'ctime_' + stage.chapter; lsSet(k, lsGet(k, 0) + add); }
+  timeSaved = playTime;
+}
+
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  const C = B ? B.C : 8, R = B ? B.R : 14;
+  const maxW = Math.min(window.innerWidth - 12 - 12, 520);
+  const top = $('boardBox').getBoundingClientRect().top;
+  const maxH = window.innerHeight - top - 14;
+  cs = Math.max(30, Math.min(72, Math.floor(Math.min(maxW / C, maxH / R))));
+  W = C * cs; H = R * cs;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  drawArt();
+}
+window.addEventListener('resize', resize);
+
+function settledAll() {
+  if (ghosts.length) return false;
+  for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) if (B.grid[y][x] && B.grid[y][x].q.length) return false;
+  return true;
+}
+
+function setMsg(text) {
+  $('msg').textContent = text;
+  clearTimeout(msgTimer);
+  msgTimer = setTimeout(() => $('msg').textContent = '', 1200);
+}
+
+/* 입력: 가로세로 대각선, 칸 중심 근처만 */
+function cellAt(e) {
+  const r = cv.getBoundingClientRect();
+  const px = e.clientX - r.left, py = e.clientY - r.top;
+  const x = Math.floor(px / cs), y = Math.floor(py / cs);
+  if (x < 0 || y < 0 || x >= B.C || y >= B.R) return null;
+  if (Math.hypot(px - (x + 0.5) * cs, py - (y + 0.5) * cs) > cs * 0.42) return null;
+  return [x, y];
+}
+function handle(e) {
+  const c = cellAt(e);
+  if (!c || !canLink(B, c[0], c[1])) return;
+  if (!path.length) { path.push(c); SFX.select(1); return; }
+  const last = path[path.length - 1];
+  if (c[0] === last[0] && c[1] === last[1]) return;
+  if (path.length >= 2) {
+    const pv = path[path.length - 2];
+    if (pv[0] === c[0] && pv[1] === c[1]) { path.pop(); SFX.undo(); return; }
+  }
+  if (Math.max(Math.abs(c[0] - last[0]), Math.abs(c[1] - last[1])) !== 1) return;
+  if (path.some(p => p[0] === c[0] && p[1] === c[1])) return;
+  if (B.grid[c[1]][c[0]].c === B.grid[path[0][1]][path[0][0]].c) { path.push(c); SFX.select(path.length); }
+}
+const canInput = () => state === 'play' && !anim && !ending && settledAll();
+cv.addEventListener('pointerdown', e => {
+  if (!canInput()) return;
+  dragging = true;
+  try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  path = [];
+  handle(e);
+});
+cv.addEventListener('pointermove', e => { if (dragging) handle(e); });
+function endDrag() {
+  if (!dragging) return;
+  dragging = false;
+  if (state === 'play' && path.length >= MIN_CHAIN) startEat();
+  else if (path.length > 1) { setMsg('3개 이상 이어야 해요'); SFX.fail(); }
+  path = [];
+}
+cv.addEventListener('pointerup', endDrag);
+cv.addEventListener('pointercancel', endDrag);
+
+function ctr(p) { return [(p[0] + 0.5) * cs, (p[1] + 0.5) * cs]; }
+
+function startEat() {
+  const pts = path.map(ctr);
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  anim = { pts, cum, d: 0, cells: path.slice(), eaten: 0 };
+}
+function pointAt(a, d) {
+  if (d <= 0) return a.pts[0];
+  const n = a.pts.length;
+  if (d >= a.cum[n - 1]) return a.pts[n - 1];
+  let i = 1;
+  while (a.cum[i] < d) i++;
+  const t = (d - a.cum[i - 1]) / (a.cum[i] - a.cum[i - 1]);
+  const p0 = a.pts[i - 1], p1 = a.pts[i];
+  return [p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t];
+}
+
+function finishEat() {
+  const ev = eat(B, anim.cells);
+  const lp = anim.pts[anim.pts.length - 1];
+  popups.push({ x: lp[0], y: lp[1], text: '+' + ev.pts, t: 1, color: '#F7C431' });
+  ev.flowers.forEach(([x, y]) => popups.push({ x: (x + 0.5) * cs, y: (y + 0.2) * cs, text: '+1회', t: 1.2, color: '#FF8FB8' }));
+  ev.broken.forEach(([x, y]) => popups.push({ x: (x + 0.5) * cs, y: (y + 0.5) * cs, text: '쾅', t: 0.8, color: '#FFFFFF' }));
+  ev.rescued.forEach(r => ghosts.push(r));
+  if (ev.flowers.length) SFX.bonus();
+  else if (ev.broken.length) SFX.brk();
+  else if (ev.hits.length) SFX.hit();
+  if (ev.spread) { popups.push({ x: (ev.spread[0] + 0.5) * cs, y: (ev.spread[1] + 0.5) * cs, text: '퍼짐!', t: 1, color: '#B07A40' }); SFX.mud(); }
+  anim = null;
+  if (allDone(B)) ending = { win: true, t: 0.6 };
+  else if (B.moves <= 0) ending = { win: false, t: 0.6 };
+  else if (!countMoves(B)) { shuffleBoard(B); setMsg('과일을 섞을게요!'); }
+}
+
+/* 화면 전환 */
+function hideAll() { ['select', 'pauseOv', 'resultOv', 'introOv'].forEach(id => $(id).classList.add('hide')); }
+
+function startStage(n) {
+  commitTime();
+  stage = STAGES[n - 1];
+  B = makeBoard(stage);
+  path = []; anim = null; popups = []; ghosts = []; playTime = 0; timeSaved = 0; dragging = false; ending = null;
+  $('msg').textContent = '';
+  $('stNum').textContent = n;
+  buildGoals();
+  hideAll();
+  resize();
+  if (stage.intro.length) {
+    state = 'intro';
+    $('introH').textContent = stage.intro.map(k => OBS_INFO[k].name).join(', ') + ' 등장!';
+    $('introBody').innerHTML = stage.intro.map(k => '<div class="introPic"><img class="px" alt="" src="' + OBS_ART[k].url + '"></div><p class="introTxt">' + OBS_INFO[k].text + '</p>').join('');
+    $('introOv').classList.remove('hide');
+    $('introBtn').focus();
+  } else { state = 'play'; SFX.start(); }
+}
+$('introBtn').addEventListener('click', () => { $('introOv').classList.add('hide'); state = 'play'; SFX.start(); });
+
+// 목표 표시 칸
+function goalIcon(g) {
+  const img = u => '<img class="px" alt="" src="' + u + '">';
+  switch (g.type) {
+    case 'fruit': return img(FRUITS[g.target].url);
+    case 'score': return '<span>점수</span>';
+    case 'chain': return img(HEAD_URL) + '<span>' + g.target + '개+</span>';
+    case 'bug': return img(OBS_ART.bug.url);
+    case 'clear': return g.target === 'all' ? '<span>장애물</span>' : img(OBS_ART[g.target].url);
+  }
+}
+function goalName(g) {
+  switch (g.type) {
+    case 'fruit': return FRUITS[g.target].name;
+    case 'score': return '점수';
+    case 'chain': return g.target + '개 이상 줄';
+    case 'bug': return '무당벌레';
+    case 'clear': return g.target === 'all' ? '장애물 전부' : OBS_INFO[g.target].name + ' 전부';
+  }
+}
+let goalEls = [];
+function buildGoals() {
+  const bar = $('goalBar');
+  bar.innerHTML = '';
+  goalEls = stage.goals.map(g => {
+    const d = document.createElement('div');
+    d.className = 'goal';
+    d.setAttribute('aria-label', '목표 ' + goalName(g));
+    d.innerHTML = goalIcon(g) + '<b></b>';
+    bar.appendChild(d);
+    return { el: d, b: d.querySelector('b'), last: '' };
+  });
+}
+function showGoals() {
+  stage.goals.forEach((g, i) => {
+    const p = goalProg(B, g), s = p[0] + '/' + p[1], e = goalEls[i];
+    if (s !== e.last) { e.b.textContent = s; e.el.classList.toggle('done', p[0] >= p[1]); e.last = s; }
+  });
+}
+
+function goSelect() {
+  commitTime();
+  state = 'select'; dragging = false; path = []; anim = null; ending = null;
+  hideAll();
+  renderSelect();
+  $('select').classList.remove('hide');
+  // 지금 할 판이 보이게
+  const cur = $('chapList').querySelector('.cur');
+  if (cur) { cur.scrollIntoView({ block: 'center' }); cur.focus({ preventScroll: true }); }
+}
+
+function pause() {
+  if (state !== 'play' || ending) return;
+  state = 'pause'; dragging = false; path = [];
+  $('pauseOv').classList.remove('hide');
+  $('resumeBtn').focus();
+}
+function resume() {
+  if (state !== 'pause') return;
+  $('pauseOv').classList.add('hide');
+  state = 'play';
+}
+$('pauseBtn').addEventListener('click', () => { SFX.click(); pause(); });
+$('resumeBtn').addEventListener('click', () => { SFX.click(); resume(); });
+$('pauseRetryBtn').addEventListener('click', () => startStage(stage.n));
+$('pauseListBtn').addEventListener('click', goSelect);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+
+// TEST: 바로 클리어
+$('testClearBtn').addEventListener('click', () => { if (state === 'play' && !anim && !ending) ending = { win: true, t: 0 }; });
+
+function showResult(win) {
+  state = 'over'; dragging = false; path = [];
+  commitTime();
+  const n = stage.n, st = win ? starsFor(B) : 0;
+  if (win && st > (stars[n - 1] || 0)) { stars[n - 1] = st; lsSet('stars', stars); }
+  SFX.over(win);
+  $('resultH').textContent = win ? '클리어!' : '실패...';
+  $('rStars').innerHTML = [1, 2, 3].map(i => '<img class="px" alt="" src="' + (i <= st ? STAR_ON : STAR_OFF) + '">').join('');
+  $('rStars').setAttribute('aria-label', '별 ' + st + '개');
+  $('rStage').textContent = n + '판';
+  $('rMoves').textContent = B.moves + '번';
+  $('rScore').textContent = B.score + '점';
+  $('rTime').textContent = fmtTime(playTime);
+  $('rChapTime').textContent = stage.chapter + '장 ' + fmtTime(lsGet('ctime_' + stage.chapter, 0)); // TEST
+  $('nextBtn').disabled = n >= STAGES.length || !isOpen(n + 1);
+  $('resultOv').classList.remove('hide');
+  (win && !$('nextBtn').disabled ? $('nextBtn') : $('againBtn')).focus();
+}
+$('againBtn').addEventListener('click', () => startStage(stage.n));
+$('nextBtn').addEventListener('click', () => startStage(stage.n + 1));
+$('listBtn').addEventListener('click', goSelect);
+
+/* 스테이지 선택 */
+function renderSelect() {
+  const box = $('chapList');
+  box.innerHTML = '';
+  const next = STAGES.find(s => !(stars[s.n - 1] > 0) && isOpen(s.n));
+  STAGE_CHAPTERS.forEach((name, ci) => {
+    const list = STAGES.filter(s => s.chapter === ci + 1);
+    const got = list.reduce((a, s) => a + (stars[s.n - 1] || 0), 0);
+    const d = document.createElement('section');
+    d.className = 'chap';
+    d.innerHTML = '<h2><span>' + (ci + 1) + '장 ' + name + '</span><small>별 ' + got + '/' + list.length * 3 + '</small></h2><div class="stGrid"></div>';
+    const grid = d.querySelector('.stGrid');
+    list.forEach(s => {
+      const b = document.createElement('button');
+      const sv = stars[s.n - 1] || 0, open = isOpen(s.n);
+      b.type = 'button';
+      b.className = 'stBtn' + (next && next.n === s.n ? ' cur' : '');
+      b.disabled = !open;
+      b.innerHTML = '<b>' + s.n + '</b><span class="st">' + [1, 2, 3].map(i => '<img class="px" alt="" src="' + (i <= sv ? STAR_ON : STAR_OFF) + '">').join('') + '</span>';
+      b.setAttribute('aria-label', s.n + '판, 별 ' + sv + '개' + (open ? '' : ', 잠김'));
+      b.addEventListener('click', () => { SFX.click(); startStage(s.n); });
+      grid.appendChild(b);
+    });
+    box.appendChild(d);
+  });
+  $('unlockBtn').textContent = unlockAll ? '전부 열기 끄기' : '전부 열기'; // TEST
+}
+// TEST: 전부 열기, 기록 지우기
+$('unlockBtn').addEventListener('click', () => { unlockAll = !unlockAll; lsSet('unlockAll', unlockAll); renderSelect(); });
+$('resetBtn').addEventListener('click', () => {
+  if (!confirm('별과 시간 기록을 지울까요?')) return;
+  stars = []; lsSet('stars', stars);
+  for (let i = 1; i <= STAGE_CHAPTERS.length; i++) lsSet('ctime_' + i, 0);
+  renderSelect();
+});
+
+// 큰 도트 사과에서 애벌레가 고개를 내민 그림
+function drawArt() {
+  const a = $('artCv'), c2 = a.getContext('2d');
+  c2.clearRect(0, 0, a.width, a.height);
+  paintMap(c2, FRUITS[0].map, FRUITS[0].pal, 1, 1);
+  c2.fillStyle = '#3B2418'; c2.fillRect(8, 6, 2, 3);
+  paintMap(c2, WORM_HEAD, WORM_PAL, 9, 3);
+  a.style.width = 20 * 4 + 'px'; a.style.height = 14 * 4 + 'px';
+}
+
+/* 소리: WebAudio 로 만드는 8비트 느낌 효과음 */
+let soundOn = true, actx = null;
+function audio() {
+  if (!soundOn) return null;
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+function tone(f, dur, opt) {
+  const a = audio(); if (!a) return;
+  opt = opt || {};
+  const t = a.currentTime + (opt.at || 0), o = a.createOscillator(), g = a.createGain();
+  o.type = opt.type || 'square';
+  o.frequency.setValueAtTime(f, t);
+  if (opt.to) o.frequency.exponentialRampToValueAtTime(opt.to, t + dur);
+  const v = opt.vol || 0.06;
+  g.gain.setValueAtTime(v, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(a.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+const notes = (list, step, opt) => list.forEach((f, i) => tone(f, step * 1.1, Object.assign({ at: i * step }, opt)));
+// 이을 때마다 한 음씩 올라감 (도레미솔라 계단)
+const SCALE = [0, 2, 4, 7, 9];
+const SFX = {
+  select(n) { const k = n - 1, semi = SCALE[k % 5] + 12 * Math.floor(k / 5); tone(392 * Math.pow(2, Math.min(semi, 36) / 12), 0.07, { vol: 0.05 }); },
+  undo() { tone(330, 0.06, { to: 220, vol: 0.04 }); },
+  fail() { notes([220, 165], 0.08, { vol: 0.05 }); },
+  nom(i) { tone(520 + i * 30, 0.06, { to: 260 + i * 15, type: 'triangle', vol: 0.12 }); },
+  bonus() { notes([784, 988, 1175, 1568], 0.06, { vol: 0.045 }); },
+  hit() { tone(180, 0.08, { to: 120, type: 'triangle', vol: 0.1 }); },
+  brk() { notes([300, 200, 140], 0.05, { type: 'triangle', vol: 0.1 }); },
+  mud() { tone(140, 0.12, { to: 90, type: 'triangle', vol: 0.08 }); },
+  save() { notes([659, 784, 1047, 1319], 0.07, { vol: 0.05 }); },
+  start() { notes([523, 659, 784], 0.07, { vol: 0.05 }); },
+  over(win) { win ? notes([523, 659, 784, 1047, 1319], 0.1, { vol: 0.05 }) : notes([523, 392, 330, 262], 0.12, { vol: 0.05, type: 'triangle' }); },
+  click() { tone(660, 0.04, { vol: 0.04 }); },
+};
+try { soundOn = localStorage.getItem(REC + 'sound') !== '0'; } catch (e) {}
+function showSound() {
+  ['soundBtn', 'pauseSoundBtn'].forEach(id => { $(id).textContent = soundOn ? '소리 켜짐' : '소리 꺼짐'; $(id).setAttribute('aria-pressed', soundOn); });
+}
+function toggleSound() {
+  soundOn = !soundOn;
+  try { localStorage.setItem(REC + 'sound', soundOn ? '1' : '0'); } catch (e) {}
+  showSound();
+  SFX.click();
+}
+$('soundBtn').addEventListener('click', toggleSound);
+$('pauseSoundBtn').addEventListener('click', toggleSound);
+
+/* 그리기 */
+const snap = v => Math.round(v * dpr) / dpr;
+function drawSprite(img, X, Y, frac) {
+  const u = Math.max(1, Math.floor(cs * dpr * frac / img.width));
+  const w = img.width * u / dpr, h = img.height * u / dpr;
+  ctx.drawImage(img, snap(X - w / 2), snap(Y - h / 2), w, h);
+}
+function drawWorm(pts) {
+  const bs = snap(cs * 0.3), bw = Math.max(2, snap(cs * 0.06));
+  for (let i = pts.length - 1; i >= 1; i--) {
+    const x = snap(pts[i][0] - bs / 2), y = snap(pts[i][1] - bs / 2);
+    ctx.fillStyle = '#3B2418'; ctx.fillRect(x, y, bs, bs);
+    ctx.fillStyle = i % 2 ? '#A8D85A' : '#8CC248'; ctx.fillRect(x + bw, y + bw, bs - bw * 2, bs - bw * 2);
+  }
+  drawSprite(HEAD_IMG, pts[0][0], pts[0][1], 0.72);
+}
+function pxText(text, x, y, size, fill) {
+  ctx.font = '700 ' + size + 'px Galmuri11, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'miter'; ctx.miterLimit = 2;
+  ctx.strokeStyle = '#3B2418'; ctx.lineWidth = Math.max(3, size * 0.25);
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = fill; ctx.fillText(text, x, y);
+}
+const COVER_ALPHA = { leaf: 1, snow: 0.7, mud: 0.62, web: 1 };
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  if (!B) return;
+  // 칸 바탕 (구멍은 안 그림)
+  for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) {
+    if (!B.mask[y][x]) continue;
+    ctx.fillStyle = (x + y) % 2 ? '#B8DA88' : '#C9E59E';
+    ctx.fillRect(x * cs, y * cs, cs, cs);
+    if (B.bugsTotal && saveRows(B, x, y).includes(y)) { ctx.fillStyle = (x + y) % 2 ? '#F2C6BE' : '#F8D8D0'; ctx.fillRect(x * cs, y * cs, cs, cs); } // 무당벌레 구출 칸
+    if (B.flower[y][x]) drawSprite(OBS_ART.flower.img, (x + 0.5) * cs, (y + 0.5) * cs, 1);
+  }
+  const inPath = new Set(path.map(p => p[1] * B.C + p[0]));
+  const eatenSet = new Set();
+  if (anim) anim.cells.forEach((c, i) => { if (anim.d >= anim.cum[i]) eatenSet.add(c[1] * B.C + c[0]); });
+
+  // 떨어지는 것들 (과일, 무당벌레, 돌멩이, 밤송이): 판 칸 안에서만 보이게
+  ctx.save();
+  ctx.beginPath();
+  for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) if (B.mask[y][x]) ctx.rect(x * cs, y * cs, cs, cs);
+  ctx.clip();
+  for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) {
+    const a = B.grid[y][x];
+    if (!a || eatenSet.has(y * B.C + x)) continue;
+    const X = (a.vx + 0.5) * cs, Y = (a.vy + 0.5) * cs;
+    if (a.k === 'f') drawSprite(FRUITS[a.c].img, X, Y, inPath.has(y * B.C + x) ? 0.92 : (B.flower[y][x] ? 0.7 : 0.84));
+    else if (a.k === 'bug') drawSprite(OBS_ART.bug.img, X, Y, 0.84);
+    else {
+      const sx = a.hit > 0 ? Math.sin(a.hit * 60) * cs * 0.05 : 0;
+      drawSprite(OBS_ART[a.k].img, X + sx, Y, 0.92);
+      const lost = BLOCK_HP[a.k] - a.hp;
+      if (lost >= 1) drawSprite(OBS_ART.crack1.img, X + sx, Y, 0.92);
+      if (lost >= 2) drawSprite(OBS_ART.crack2.img, X + sx, Y, 0.92);
+    }
+  }
+  // 구출된 무당벌레가 끝까지 내려오는 모습
+  ghosts.forEach(g => drawSprite(OBS_ART.bug.img, (g.a.vx + 0.5) * cs, (g.a.vy + 0.5) * cs, 0.84));
+  ctx.restore();
+
+  // 칸에 붙은 덮개
+  for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) {
+    const c = B.cover[y][x];
+    if (!c || eatenSet.has(y * B.C + x)) continue;
+    const art = c.t === 'snow' && c.hp < 2 ? OBS_ART.snowThin : OBS_ART[c.t];
+    ctx.globalAlpha = COVER_ALPHA[c.t];
+    drawSprite(art.img, (x + 0.5) * cs, (y + 0.5) * cs, 0.96);
+    ctx.globalAlpha = 1;
+  }
+
+  if (path.length) {
+    const bw = Math.max(2, snap(cs * 0.07));
+    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = bw;
+    path.forEach(p => ctx.strokeRect(snap(p[0] * cs + bw * 1.5), snap(p[1] * cs + bw * 1.5), snap(cs - bw * 3), snap(cs - bw * 3)));
+    if (path.length > 1) {
+      ctx.lineCap = 'square'; ctx.lineJoin = 'miter'; ctx.miterLimit = 4;
+      ctx.beginPath();
+      path.forEach((p, i) => { const q = ctr(p); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); });
+      ctx.strokeStyle = '#3B2418'; ctx.lineWidth = cs * 0.22; ctx.stroke();
+      ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = cs * 0.22 - bw * 2; ctx.stroke();
+    }
+    const l = ctr(path[path.length - 1]);
+    pxText(path.length, l[0] + cs * 0.34, l[1] - cs * 0.34, Math.floor(cs * 0.36), '#FFFFFF');
+  }
+  if (anim) {
+    const segs = Math.min(3 + anim.cells.length, 12), seg = [];
+    for (let k = 0; k < segs; k++) seg.push(pointAt(anim, anim.d - k * cs * 0.22));
+    drawWorm(seg);
+  }
+  popups.forEach(p => {
+    ctx.globalAlpha = Math.max(0, Math.min(1, p.t * 1.5));
+    pxText(p.text, p.x, p.y - (1 - p.t) * cs, Math.floor(cs * 0.45), p.color);
+    ctx.globalAlpha = 1;
+  });
+}
+
+// 움직임 따라가기: 정해진 칸들을 차례로 지나감 (d: 이번에 갈 거리, 칸 단위)
+function stepItem(a, d) {
+  while (a.q.length && d > 0) {
+    const [tx, ty] = a.q[0], dx = tx - a.vx, dy = ty - a.vy, L = Math.hypot(dx, dy);
+    if (L <= d) { a.vx = tx; a.vy = ty; a.q.shift(); d -= L; } else { a.vx += dx / L * d; a.vy += dy / L * d; d = 0; }
+  }
+}
+
+function loop(now, manual) {
+  const dt = Math.max(0, Math.min(0.05, (now - lastT) / 1000 || 0));
+  lastT = now;
+  if (B) {
+    for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) {
+      const a = B.grid[y][x];
+      if (!a) continue;
+      if (a.q.length) stepItem(a, 14 * dt);
+      if (a.hit > 0) a.hit = Math.max(0, a.hit - dt);
+    }
+    ghosts = ghosts.filter(g => {
+      stepItem(g.a, 14 * dt);
+      if (g.a.q.length) return true;
+      popups.push({ x: (g.x + 0.5) * cs, y: (g.y + 0.5) * cs, text: '구출!', t: 1.2, color: '#FF9AA8' });
+      SFX.save();
+      return false;
+    });
+  }
+  if (state === 'play') {
+    if (!ending) playTime += dt;
+    if (anim) {
+      anim.d += cs * 12 * dt;
+      while (anim.eaten < anim.cells.length && anim.d >= anim.cum[anim.eaten]) SFX.nom(anim.eaten++);
+      if (anim.d >= anim.cum[anim.cum.length - 1] + cs * 0.4) finishEat();
+    } else if (ending && settledAll()) {
+      ending.t -= dt;
+      if (ending.t <= 0) showResult(ending.win);
+    }
+  }
+  if (state === 'play' || state === 'over') {
+    popups.forEach(p => p.t -= dt * 0.9);
+    popups = popups.filter(p => p.t > 0);
+  }
+  if (B && state !== 'select') {
+    $('moves').textContent = B.moves;
+    $('moves').classList.toggle('low', B.moves <= 3);
+    showGoals();
+  }
+  $('pauseBtn').disabled = state !== 'play';
+  if (state !== 'select') draw();
+  if (!manual) requestAnimationFrame(loop);
+}
+
+// TEST: 주소 끝에 #s=21 이면 그 판 바로 시작, &bot 이면 자동으로 먹기 (화면 확인용)
+function testHook() {
+  const h = location.hash, m = h.match(/s=(\d+)/);
+  if (!m) return false;
+  window.addEventListener('error', e => { document.body.dataset.err = (document.body.dataset.err || '') + e.message + ' @' + e.lineno + ';'; });
+  startStage(+m[1]);
+  if (state === 'intro') { $('introOv').classList.add('hide'); state = 'play'; }
+  if (/bot/.test(h)) setInterval(() => loop(performance.now(), true), 16); // 창이 안 보이는 브라우저에서도 돌게
+  if (/bot/.test(h)) setInterval(() => {
+    if (!canInput()) return;
+    const gs = groups(B), g = gs[Math.floor(Math.random() * gs.length)]; if (!g) return;
+    const nb = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) === 1;
+    let p = null;
+    for (const s of g) {
+      const q = [s];
+      while (q.length < 3) { const l = q[q.length - 1], c = g.find(c2 => !q.includes(c2) && nb(c2, l)); if (!c) break; q.push(c); }
+      if (q.length === 3) { p = q; break; }
+    }
+    if (!p) return;
+    path = p; startEat(); path = [];
+    document.body.dataset.turns = (+document.body.dataset.turns || 0) + 1;
+    document.body.dataset.info = 'moves ' + B.moves + ' state ' + state + ' ' + stage.goals.map(g2 => goalProg(B, g2).join('/')).join(' ');
+  }, 150);
+  return true;
+}
+
+resize();
+showSound();
+if (!testHook()) goSelect();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
