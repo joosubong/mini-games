@@ -32,6 +32,9 @@ button.test{background:#E8D5B5;font-size:12px}
 .stat small{font-size:12px;opacity:.75}
 .stat b{font-size:18px;font-weight:700}
 .stat b.low{color:var(--red)}
+.mvRow{display:flex;align-items:center;gap:8px}
+#hudStars{display:flex;gap:2px}
+#hudStars img{width:18px;height:18px}
 #goalBar{width:100%;display:flex;gap:6px}
 .goal{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:var(--card);border:4px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:2px 6px;min-height:36px;white-space:nowrap;overflow:hidden}
 .goal img{width:24px;height:24px;flex:none}
@@ -84,7 +87,7 @@ canvas#cv{touch-action:none;display:block}
   <div id="hud">
     <button id="pauseBtn" type="button" aria-label="일시정지">II</button>
     <div class="stat"><small>스테이지</small><b id="stNum">1</b></div>
-    <div class="stat"><small>남은 횟수</small><b id="moves">0</b></div>
+    <div class="stat"><small>남은 횟수</small><div class="mvRow"><b id="moves">0</b><span id="hudStars" role="img"></span></div></div>
     <button id="testClearBtn" class="test" type="button">바로<br>클리어</button><!-- TEST -->
   </div>
   <div id="goalBar"></div>
@@ -427,6 +430,15 @@ function goalProg(B, g) {
   return [0, 1];
 }
 function allDone(B) { return B.st.goals.every(g => { const p = goalProg(B, g); return p[0] >= p[1]; }); }
+// 게임 중 지금 횟수로 받을 수 있는 별 (바뀔 때만 다시 그림)
+let hudStarN = -1;
+function showHudStars() {
+  const n = starsFor(B);
+  if (n === hudStarN) return;
+  hudStarN = n;
+  $('hudStars').innerHTML = [1, 2, 3].map(i => '<img class="px" alt="" src="' + (i <= n ? STAR_ON : STAR_OFF) + '">').join('');
+  $('hudStars').setAttribute('aria-label', '지금 별 ' + n + '개');
+}
 function starsFor(B) { return B.moves >= B.st.star3 ? 3 : B.moves >= B.st.star2 ? 2 : 1; }
 /* CORE END */
 
@@ -1026,6 +1038,7 @@ function loop(now, manual) {
   if (B && state !== 'select') {
     $('moves').textContent = B.moves;
     $('moves').classList.toggle('low', B.moves <= 3);
+    showHudStars();
     showGoals();
   }
   $('pauseBtn').disabled = state !== 'play';
