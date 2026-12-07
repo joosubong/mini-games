@@ -41,6 +41,7 @@ button.test{background:#E8D5B5;font-size:12px}
 .goal span{font-size:12px}
 .goal b{font-size:16px}
 .goal.done{background:#C9E59E}
+.goal i{font-style:normal;font-size:11px;opacity:.8}
 #boardBox{position:relative;border:4px solid var(--ink);box-shadow:4px 4px 0 var(--ink);line-height:0;background:var(--bg)}
 canvas#cv{touch-action:none;display:block}
 #msg{position:absolute;left:0;right:0;bottom:16px;font-size:24px;font-weight:700;color:var(--red);text-align:center;pointer-events:none;line-height:1.2;text-shadow:2px 0 0 #fff,-2px 0 0 #fff,0 2px 0 #fff,0 -2px 0 #fff}
@@ -271,10 +272,15 @@ function shuffleBoard(B) {
 
 function addClear(B, t) { B.cleared[t] = (B.cleared[t] || 0) + 1; }
 
+// 한 번에 n개 이으면 받는 점수
+function chainPts(n) { return n * 10 + (n - 2) * (n - 2) * 5; }
+// 남은 점수를 한 번에 채우는 최소 개수 (3개부터)
+function needChain(rem) { let n = 3; while (chainPts(n) < rem && n < 200) n++; return n; }
+
 // 한 번 먹기: 판을 바꾸고 일어난 일을 돌려준다
 function eat(B, path) {
   const n = path.length, c = B.grid[path[0][1]][path[0][0]].c;
-  const ev = { n, c, pts: n * 10 + (n - 2) * (n - 2) * 5, covers: [], hits: [], broken: [], flowers: [], rescued: [], spread: null };
+  const ev = { n, c, pts: chainPts(n), covers: [], hits: [], broken: [], flowers: [], rescued: [], spread: null };
   B.score += ev.pts; B.moves--; B.chains.push(n); B.eaten[c] += n;
   let mudGone = false;
   path.forEach(([x, y]) => {
@@ -732,15 +738,19 @@ function buildGoals() {
     const d = document.createElement('div');
     d.className = 'goal';
     d.setAttribute('aria-label', '목표 ' + goalName(g));
-    d.innerHTML = goalIcon(g) + '<b></b>';
+    d.innerHTML = goalIcon(g) + '<b></b>' + (g.type === 'score' ? '<i></i>' : '');
     bar.appendChild(d);
-    return { el: d, b: d.querySelector('b'), last: '' };
+    return { el: d, b: d.querySelector('b'), hint: d.querySelector('i'), last: '' };
   });
 }
 function showGoals() {
   stage.goals.forEach((g, i) => {
     const p = goalProg(B, g), s = p[0] + '/' + p[1], e = goalEls[i];
-    if (s !== e.last) { e.b.textContent = s; e.el.classList.toggle('done', p[0] >= p[1]); e.last = s; }
+    if (s !== e.last) {
+      e.b.textContent = s; e.el.classList.toggle('done', p[0] >= p[1]); e.last = s;
+      // 점수 목표: 남은 점수를 한 번에 채우려면 몇 개
+      if (e.hint) e.hint.textContent = p[0] >= p[1] ? '' : '(한번에 ' + needChain(p[1] - p[0]) + '개)';
+    }
   });
 }
 
@@ -918,6 +928,12 @@ function pxText(text, x, y, size, fill) {
   ctx.strokeText(text, x, y);
   ctx.fillStyle = fill; ctx.fillText(text, x, y);
 }
+// 글자가 판 밖으로 안 잘리게 가운데 위치를 안쪽으로 당김
+function pxClamp(text, x, y, size) {
+  ctx.font = '700 ' + size + 'px Galmuri11, sans-serif';
+  const sw = Math.max(3, size * 0.25), hw = ctx.measureText(String(text)).width / 2 + sw, hh = size / 2 + sw / 2;
+  return [Math.min(Math.max(x, hw), W - hw), Math.min(Math.max(y, hh), H - hh)];
+}
 const COVER_ALPHA = { leaf: 1, snow: 0.7, mud: 0.62, web: 1 };
 
 function draw() {
@@ -980,7 +996,15 @@ function draw() {
       ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = cs * 0.22 - bw * 2; ctx.stroke();
     }
     const l = ctr(path[path.length - 1]);
-    pxText(path.length, l[0] + cs * 0.34, l[1] - cs * 0.34, Math.floor(cs * 0.36), '#FFFFFF');
+    const fs = Math.floor(cs * 0.36), tp = pxClamp(path.length, l[0] + cs * 0.34, l[1] - cs * 0.34, fs);
+    pxText(path.length, tp[0], tp[1], fs, '#FFFFFF');
+    // 이 줄을 먹으면 받을 점수 (점수 목표가 채워지면 노랑)
+    if (path.length >= MIN_CHAIN) {
+      const pts = chainPts(path.length), sg = stage.goals.find(g => g.type === 'score');
+      const fill = sg && B.score < sg.count && B.score + pts >= sg.count ? '#F7C431' : '#FFFFFF';
+      const ps = Math.floor(cs * 0.28), pp = pxClamp('+' + pts, l[0] + cs * 0.34, tp[1] + fs * 0.5 + ps * 0.75, ps);
+      pxText('+' + pts, pp[0], pp[1], ps, fill);
+    }
   }
   if (anim) {
     const segs = Math.min(3 + anim.cells.length, 12), seg = [];
