@@ -81,6 +81,22 @@ canvas#cv{touch-action:none;display:block}
 .introPic{display:flex;justify-content:center;gap:12px}
 .introPic img{width:72px;height:72px;background:#C9E59E;border:4px solid var(--ink)}
 .introTxt{font-size:16px;line-height:1.5}
+
+/* 스피드 판: 시간 막대 12칸, 탭, 판 칸 */
+/* 시간 막대는 남은 시간 칸 안쪽 아래에 붙임 (판 크기가 일반 판과 같게) */
+#limitStat{position:relative;padding-bottom:6px}
+#timebar{position:absolute;left:0;right:0;bottom:0;height:5px;display:flex;gap:1px;background:var(--ink);padding-top:1px}
+#timebar i{flex:1;height:100%;background:#E8D5B5}
+#timebar i.on{background:var(--green)}
+#timebar.low i.on{background:var(--red)}
+#tabs{display:flex;gap:8px}
+#tabs button{flex:1;padding:6px 4px;font-size:12px;min-height:44px;box-shadow:3px 3px 0 var(--ink)}
+#tabs button[aria-selected="true"]{background:var(--yellow)}
+.stBtn.spd{border-color:#2A63A8;background:#E3F0FF}
+.stBtn.spd b{font-size:13px;display:flex;align-items:center;gap:2px}
+.stBtn.spd b img{width:12px;height:12px}
+.stBtn.spd.cur{background:var(--yellow)}
+.chap.spd{border-color:#2A63A8}
 </style>
 </head>
 <body>
@@ -88,7 +104,7 @@ canvas#cv{touch-action:none;display:block}
   <div id="hud">
     <button id="pauseBtn" type="button" aria-label="일시정지">II</button>
     <div class="stat"><small>스테이지</small><b id="stNum">1</b></div>
-    <div class="stat"><small>남은 횟수</small><div class="mvRow"><b id="moves">0</b><span id="hudStars" role="img"></span></div></div>
+    <div class="stat" id="limitStat"><small id="limitLbl">남은 횟수</small><div class="mvRow"><b id="moves">0</b><span id="hudStars" role="img"></span></div><div id="timebar" class="hide" aria-hidden="true"></div></div>
     <button id="testClearBtn" class="test" type="button">바로<br>클리어</button><!-- TEST -->
   </div>
   <div id="goalBar"></div>
@@ -102,6 +118,11 @@ canvas#cv{touch-action:none;display:block}
   <div id="selHead">
     <canvas id="artCv" class="px" width="20" height="14" aria-hidden="true"></canvas>
     <div><h1>냠냠 과일벌레</h1><p>스테이지 모드 (테스트판)</p></div>
+  </div>
+  <div id="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="normal">스테이지</button>
+    <button type="button" role="tab" data-tab="speed">스피드</button>
+    <button type="button" role="tab" data-tab="speedx">스피드 전용</button>
   </div>
   <div id="chapList"></div>
   <div id="selFoot">
@@ -130,7 +151,7 @@ canvas#cv{touch-action:none;display:block}
   <div id="rStars"></div>
   <div class="rows">
     <div><span>스테이지</span><b id="rStage"></b></div>
-    <div><span>남은 횟수</span><b id="rMoves"></b></div>
+    <div><span id="rLimitLbl">남은 횟수</span><b id="rMoves"></b></div>
     <div><span>점수</span><b id="rScore"></b></div>
     <div><span>이번 판 시간</span><b id="rTime"></b></div>
     <div class="t"><span>장 누적 시간 (테스트)</span><b id="rChapTime"></b></div><!-- TEST -->
@@ -154,13 +175,18 @@ const DIR4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 // 무당벌레 구출: 그 줄 맨 아래에서 몇 칸 안에 들어오면 (1 이면 맨 아래 칸만)
 const BUG_SAVE_ROWS = 2;
 const isBlock = a => a && (a.k === 'stone' || a.k === 'nut');
+// 스피드 판 숫자
+const GOLD_LIFE = 4, GOLD_BONUS = 3, GOLD_FIRST = 2, MUD_EVERY = 5;
 
 function makeBoard(st, rnd) {
   const C = st.board.cols, R = st.board.rows;
   const mask = st.board.shape ? STAGE_MASKS[st.board.shape].map(r => [...r].map(ch => ch !== '.'))
     : Array.from({ length: R }, () => Array(C).fill(true));
-  const B = { st, C, R, mask, rnd: rnd || Math.random, grid: [], cover: [], flower: [], moves: st.moves, score: 0,
-    eaten: [0, 0, 0, 0, 0, 0, 0], chains: [], cleared: {}, initTypes: [], bugsTotal: 0, bugsSpawned: 0, bugsSaved: 0, bugMax: 1, shuffles: 0 };
+  const timed = st.limit === 'time';
+  const B = { st, C, R, mask, rnd: rnd || Math.random, grid: [], cover: [], flower: [], moves: timed ? 0 : st.moves, score: 0,
+    eaten: [0, 0, 0, 0, 0, 0, 0], chains: [], cleared: {}, initTypes: [], bugsTotal: 0, bugsSpawned: 0, bugsSaved: 0, bugMax: 1, shuffles: 0,
+    // 스피드 판: 남은 시간(초), 황금 과일, 시간 진흙
+    timed, time: timed ? st.time : 0, goldEaten: 0, goldWait: GOLD_FIRST, goldLast: -1, mudT: MUD_EVERY, mudHit: false };
   for (let y = 0; y < R; y++) { B.grid.push(Array(C).fill(null)); B.cover.push(Array(C).fill(null)); B.flower.push(Array(C).fill(false)); }
   // 줄마다 맨 위 칸: 새 과일은 여기서만 나온다
   B.top = [];
@@ -281,7 +307,12 @@ function needChain(rem) { let n = 3; while (chainPts(n) < rem && n < 200) n++; r
 function eat(B, path) {
   const n = path.length, c = B.grid[path[0][1]][path[0][0]].c;
   const ev = { n, c, pts: chainPts(n), covers: [], hits: [], broken: [], flowers: [], rescued: [], spread: null };
-  B.score += ev.pts; B.moves--; B.chains.push(n); B.eaten[c] += n;
+  B.score += ev.pts; if (!B.timed) B.moves--; B.chains.push(n); B.eaten[c] += n;
+  // 황금 과일을 먹으면 +3초
+  if (path.some(([x, y]) => B.grid[y][x].gold > 0)) {
+    B.time += GOLD_BONUS; B.goldEaten++; ev.gold = true;
+    B.goldWait = 2 + B.rnd();
+  }
   let mudGone = false;
   path.forEach(([x, y]) => {
     B.grid[y][x] = null;
@@ -291,7 +322,7 @@ function eat(B, path) {
       if (cv.hp <= 0) { B.cover[y][x] = null; addClear(B, cv.t); if (cv.t === 'mud') mudGone = true; }
       ev.covers.push([x, y, cv.t, cv.hp]);
     }
-    if (B.flower[y][x]) { B.flower[y][x] = false; B.moves++; addClear(B, 'flower'); ev.flowers.push([x, y]); }
+    if (B.flower[y][x]) { B.flower[y][x] = false; if (!B.timed) B.moves++; addClear(B, 'flower'); ev.flowers.push([x, y]); }
   });
   // 옆 칸 돌멩이, 밤송이: 한 번 먹을 때 한 번씩 맞음
   const hit = new Set();
@@ -305,9 +336,56 @@ function eat(B, path) {
     if (a.hp <= 0) { B.grid[y][x] = null; addClear(B, a.k); ev.broken.push([x, y, a.k]); } else ev.hits.push([x, y, a.k]);
   });
   settle(B, ev);
-  if (!mudGone) spreadMud(B, ev);
+  // 시간 진흙은 먹을 때 안 퍼지고 timeStep 에서 5초마다
+  if (B.st.mudTimed) { if (mudGone) B.mudHit = true; }
+  else if (!mudGone) spreadMud(B, ev);
   return ev;
 }
+
+// 판에 있는 황금 과일 칸 [x, y] (없으면 null)
+function goldAt(B) {
+  for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) { const a = B.grid[y][x]; if (a && a.k === 'f' && a.gold > 0) return [x, y]; }
+  return null;
+}
+// 스피드 판에서 시간이 dt 초 흐름 (먹는 애니메이션 중에는 부르지 않음). 일어난 일을 돌려준다
+function timeStep(B, dt) {
+  const ev = { spread: null, goldOn: null, goldOff: false };
+  if (!B.timed) return ev;
+  B.time = Math.max(0, B.time - dt);
+  if (B.st.gold) {
+    const g = goldAt(B);
+    if (g) {
+      const a = B.grid[g[1]][g[0]];
+      a.gold -= dt;
+      if (a.gold <= 0) { a.gold = 0; ev.goldOff = true; B.goldWait = 2 + B.rnd(); }
+    } else {
+      B.goldWait -= dt;
+      if (B.goldWait <= 0) {
+        // 아무 과일 하나 (무당벌레 제외, 바로 전 칸은 피함)
+        const list = [];
+        for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) if (canLink(B, x, y) && y * B.C + x !== B.goldLast) list.push([x, y]);
+        if (list.length) {
+          const [x, y] = list[Math.floor(B.rnd() * list.length)];
+          B.grid[y][x].gold = GOLD_LIFE; B.goldLast = y * B.C + x; ev.goldOn = [x, y];
+        }
+        B.goldWait = 2 + B.rnd();
+      }
+    }
+  }
+  if (B.st.mudTimed) {
+    B.mudT -= dt;
+    if (B.mudT <= 0) {
+      B.mudT += MUD_EVERY;
+      if (!B.mudHit) spreadMud(B, ev);
+      B.mudHit = false;
+    }
+  }
+  return ev;
+}
+// 진흙이 곧 퍼질 때 (흔들기용)
+function mudSoon(B) { return B.timed && B.st.mudTimed && !B.mudHit && B.mudT <= 1; }
+// 남은 초 (화면, 별 계산에 쓰는 정수)
+function secLeft(B) { return Math.ceil(B.time - 1e-6); }
 
 // 채우기와 무당벌레 구출을 더 바뀔 게 없을 때까지
 function settle(B, ev) {
@@ -426,6 +504,7 @@ function goalProg(B, g) {
     case 'score': return [Math.min(B.score, g.count), g.count];
     case 'chain': return [Math.min(B.chains.filter(n => n >= g.target).length, g.count), g.count];
     case 'bug': return [Math.min(B.bugsSaved, g.count), g.count];
+    case 'gold': return [Math.min(B.goldEaten, g.count), g.count];
     case 'clear': {
       const ts = g.target === 'all' ? B.initTypes : [g.target];
       let d = 0, r = 0;
@@ -445,7 +524,7 @@ function showHudStars() {
   $('hudStars').innerHTML = [1, 2, 3].map(i => '<img class="px" alt="" src="' + (i <= n ? STAR_ON : STAR_OFF) + '">').join('');
   $('hudStars').setAttribute('aria-label', '지금 별 ' + n + '개');
 }
-function starsFor(B) { return B.moves >= B.st.star3 ? 3 : B.moves >= B.st.star2 ? 2 : 1; }
+function starsFor(B) { const v = B.timed ? secLeft(B) : B.moves; return v >= B.st.star3 ? 3 : v >= B.st.star2 ? 2 : 1; }
 /* CORE END */
 
 /* 도트 그림 (글자 하나가 한 칸, . 은 빈칸) */
@@ -545,6 +624,20 @@ Object.values(OBS_ART).forEach(o => { o.pal = Object.assign({}, BASE_PAL, o.pal)
 const HEAD_IMG = sprite(WORM_HEAD, WORM_PAL), HEAD_URL = HEAD_IMG.toDataURL();
 const STAR_ON = sprite(STAR_MAP, { K: '#3B2418', Y: '#F7C431' }).toDataURL();
 const STAR_OFF = sprite(STAR_MAP, { K: '#3B2418', Y: '#E8D5B5' }).toDataURL();
+// 시계 (스피드 판 칸 표시)
+const CLOCK_URL = sprite(['..KKKK..', '.KWWWWK.', 'KWWKWWWK', 'KWWKWWWK', 'KWWKKKWK', 'KWWWWWWK', '.KWWWWK.', '..KKKK..'], { K: '#3B2418', W: '#FFFFFF' }).toDataURL();
+// 황금 과일 (설명 창, 목표 칸): 사과에 황금 테두리
+OBS_ART.gold = { url: (() => {
+  const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+  const g = c.getContext('2d');
+  g.fillStyle = '#3B2418'; g.fillRect(0, 0, 16, 16);
+  g.fillStyle = '#F7C431'; g.fillRect(1, 1, 14, 14);
+  g.fillStyle = '#FFF6B0'; g.fillRect(2, 2, 12, 12);
+  paintMap(g, FRUITS[0].map, FRUITS[0].pal, 2, 2);
+  g.fillStyle = '#FFFFFF'; g.fillRect(13, 1, 1, 1); g.fillRect(1, 13, 1, 1);
+  return c.toDataURL();
+})() };
+OBS_ART.tmud = OBS_ART.mud;
 
 const OBS_INFO = {
   leaf: { name: '나뭇잎', text: '나뭇잎 아래 과일을 먹으면 나뭇잎이 사라져요' },
@@ -555,6 +648,8 @@ const OBS_INFO = {
   nut: { name: '밤송이', text: '바로 옆 과일을 3번 먹으면 밤송이가 깨져요' },
   snow: { name: '눈', text: '눈 덮인 과일은 2번 먹어야 눈이 녹아요' },
   flower: { name: '꽃', text: '꽃 위 과일을 먹으면 먹기 횟수 +1' },
+  gold: { name: '황금 과일', text: '반짝이는 황금 과일을 먹으면 +3초! 4초 뒤에 사라져요' },
+  tmud: { name: '시간 진흙', text: '5초 안에 진흙을 하나도 못 치우면 옆으로 퍼져요' },
 };
 
 /* 상태 */
@@ -563,21 +658,34 @@ const $ = id => document.getElementById(id);
 let cs = 40, W, H, dpr = 1;
 let B = null, stage = null, path = [], dragging = false;
 let state = 'select', anim = null, popups = [], ghosts = [], msgTimer = 0, lastT = 0;
-let playTime = 0, ending = null, timeSaved = 0;
+let playTime = 0, ending = null, timeSaved = 0, lastSec = 0;
+/* 시간 막대 12칸 */
+const SEGS = 12;
+for (let i = 0; i < SEGS; i++) document.getElementById('timebar').appendChild(document.createElement('i'));
+const segEls = [...document.getElementById('timebar').children];
 
 /* 기록 (기존 게임과 안 겹치는 키) */
 const REC = 'nyamStage_v1_';
 const lsGet = (k, d) => { try { const v = localStorage.getItem(REC + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(REC + k, JSON.stringify(v)); } catch (e) {} };
-let stars = lsGet('stars', []);
+// 판 목록과 별 기록: 일반 판, S판(스피드), X판(스피드 전용)은 따로 저장
+const LISTS = { normal: STAGES, speed: SPEED_STAGES, speedx: SPEEDX_STAGES };
+const STAR_KEY = { normal: 'stars', speed: 'speed_stars', speedx: 'speedx_stars' };
+const starsOf = {};
+Object.keys(STAR_KEY).forEach(m => starsOf[m] = lsGet(STAR_KEY[m], []));
 let unlockAll = lsGet('unlockAll', false); // TEST
-const isOpen = n => n === 1 || (stars[n - 2] || 0) > 0 || unlockAll;
+// 일반 판, S판, X판은 따로 진행: 각자 1판은 처음부터 열리고 앞 판을 깨면 다음 판이 열림
+function isOpen(mode, n) {
+  return unlockAll || n === 1 || (starsOf[mode][n - 2] || 0) > 0;
+}
+const timeKey = st => 'ctime_' + (st.mode === 'normal' ? '' : st.mode + '_') + st.chapter;
+const chapLabel = st => st.mode === 'normal' ? st.chapter + '장' : st.mode === 'speed' ? '스피드 ' + st.chapter + '장' : '스피드 전용';
 function fmtTime(sec) { sec = Math.floor(sec); const m = Math.floor(sec / 60), s2 = sec % 60; return m ? m + '분 ' + s2 + '초' : s2 + '초'; }
 // 장 누적 시간 (TEST): 판을 끝내거나 나갈 때 그 판 시간을 더한다
 function commitTime() {
   if (!stage) return;
   const add = playTime - timeSaved;
-  if (add > 0) { const k = 'ctime_' + stage.chapter; lsSet(k, lsGet(k, 0) + add); }
+  if (add > 0) { const k = timeKey(stage); lsSet(k, lsGet(k, 0) + add); }
   timeSaved = playTime;
 }
 
@@ -681,22 +789,26 @@ function finishEat() {
   else if (ev.broken.length) SFX.brk();
   else if (ev.hits.length) SFX.hit();
   if (ev.spread) { popups.push({ x: (ev.spread[0] + 0.5) * cs, y: (ev.spread[1] + 0.5) * cs, text: '퍼짐!', t: 1, color: '#B07A40' }); SFX.mud(); }
+  if (ev.gold) { popups.push({ x: lp[0], y: lp[1] - cs * 0.5, text: '+3초', t: 1.2, color: '#F7C431' }); SFX.gold(); }
   anim = null;
   if (allDone(B)) ending = { win: true, t: 0.6 };
-  else if (B.moves <= 0) ending = { win: false, t: 0.6 };
+  else if (!B.timed && B.moves <= 0) ending = { win: false, t: 0.6 };
   else if (!countMoves(B)) { shuffleBoard(B); setMsg('과일을 섞을게요!'); }
 }
 
 /* 화면 전환 */
 function hideAll() { ['select', 'pauseOv', 'resultOv', 'introOv'].forEach(id => $(id).classList.add('hide')); }
 
-function startStage(n) {
+function startStage(mode, n) {
   commitTime();
-  stage = STAGES[n - 1];
+  stage = LISTS[mode][n - 1];
   B = makeBoard(stage);
   path = []; anim = null; popups = []; ghosts = []; playTime = 0; timeSaved = 0; dragging = false; ending = null;
+  lastSec = secLeft(B);
   $('msg').textContent = '';
-  $('stNum').textContent = n;
+  $('stNum').textContent = stage.id;
+  $('limitLbl').textContent = B.timed ? '남은 시간' : '남은 횟수';
+  $('timebar').classList.toggle('hide', !B.timed);
   buildGoals();
   hideAll();
   resize();
@@ -718,6 +830,7 @@ function goalIcon(g) {
     case 'score': return '<span>점수</span>';
     case 'chain': return img(HEAD_URL) + '<span>' + g.target + '개+</span>';
     case 'bug': return img(OBS_ART.bug.url);
+    case 'gold': return img(OBS_ART.gold.url);
     case 'clear': return g.target === 'all' ? '<span>장애물</span>' : img(OBS_ART[g.target].url);
   }
 }
@@ -727,6 +840,7 @@ function goalName(g) {
     case 'score': return '점수';
     case 'chain': return g.target + '개 이상 줄';
     case 'bug': return '무당벌레';
+    case 'gold': return '황금 과일';
     case 'clear': return g.target === 'all' ? '장애물 전부' : OBS_INFO[g.target].name + ' 전부';
   }
 }
@@ -778,7 +892,7 @@ function resume() {
 }
 $('pauseBtn').addEventListener('click', () => { SFX.click(); pause(); });
 $('resumeBtn').addEventListener('click', () => { SFX.click(); resume(); });
-$('pauseRetryBtn').addEventListener('click', () => startStage(stage.n));
+$('pauseRetryBtn').addEventListener('click', () => startStage(stage.mode, stage.n));
 $('pauseListBtn').addEventListener('click', goSelect);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
@@ -788,46 +902,59 @@ $('testClearBtn').addEventListener('click', () => { if (state === 'play' && !ani
 function showResult(win) {
   state = 'over'; dragging = false; path = [];
   commitTime();
-  const n = stage.n, st = win ? starsFor(B) : 0;
-  if (win && st > (stars[n - 1] || 0)) { stars[n - 1] = st; lsSet('stars', stars); }
+  const n = stage.n, mode = stage.mode, st = win ? starsFor(B) : 0, sv = starsOf[mode];
+  if (win && st > (sv[n - 1] || 0)) { sv[n - 1] = st; lsSet(STAR_KEY[mode], sv); }
   SFX.over(win);
   $('resultH').textContent = win ? '클리어!' : '실패...';
   $('rStars').innerHTML = [1, 2, 3].map(i => '<img class="px" alt="" src="' + (i <= st ? STAR_ON : STAR_OFF) + '">').join('');
   $('rStars').setAttribute('aria-label', '별 ' + st + '개');
-  $('rStage').textContent = n + '판';
-  $('rMoves').textContent = B.moves + '번';
+  $('rStage').textContent = stage.id + '판';
+  $('rLimitLbl').textContent = B.timed ? '남은 시간' : '남은 횟수';
+  $('rMoves').textContent = B.timed ? secLeft(B) + '초' : B.moves + '번';
   $('rScore').textContent = B.score + '점';
   $('rTime').textContent = fmtTime(playTime);
-  $('rChapTime').textContent = stage.chapter + '장 ' + fmtTime(lsGet('ctime_' + stage.chapter, 0)); // TEST
-  $('nextBtn').disabled = n >= STAGES.length || !isOpen(n + 1);
+  $('rChapTime').textContent = chapLabel(stage) + ' ' + fmtTime(lsGet(timeKey(stage), 0)); // TEST
+  $('nextBtn').disabled = n >= LISTS[mode].length || !isOpen(mode, n + 1);
   $('resultOv').classList.remove('hide');
   (win && !$('nextBtn').disabled ? $('nextBtn') : $('againBtn')).focus();
 }
-$('againBtn').addEventListener('click', () => startStage(stage.n));
-$('nextBtn').addEventListener('click', () => startStage(stage.n + 1));
+$('againBtn').addEventListener('click', () => startStage(stage.mode, stage.n));
+$('nextBtn').addEventListener('click', () => startStage(stage.mode, stage.n + 1));
 $('listBtn').addEventListener('click', goSelect);
 
 /* 스테이지 선택 */
+// 탭: normal 스테이지, speed 스피드, speedx 스피드 전용
+let tab = lsGet('tab', 'normal');
+if (!LISTS[tab]) tab = 'normal';
+document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => {
+  SFX.click(); tab = b.dataset.tab; lsSet('tab', tab); renderSelect();
+  const cur = $('chapList').querySelector('.cur');
+  if (cur) cur.scrollIntoView({ block: 'center' }); else $('select').scrollTop = 0;
+}));
 function renderSelect() {
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
   const box = $('chapList');
   box.innerHTML = '';
-  const next = STAGES.find(s => !(stars[s.n - 1] > 0) && isOpen(s.n));
-  STAGE_CHAPTERS.forEach((name, ci) => {
-    const list = STAGES.filter(s => s.chapter === ci + 1);
-    const got = list.reduce((a, s) => a + (stars[s.n - 1] || 0), 0);
+  const all = LISTS[tab], sv = starsOf[tab], spd = tab !== 'normal';
+  const next = all.find(s => !(sv[s.n - 1] > 0) && isOpen(tab, s.n));
+  // 묶음: 일반 판, S판은 장마다, X판은 한 묶음
+  const sects = tab === 'speedx' ? [{ title: '스피드 전용', list: all }]
+    : STAGE_CHAPTERS.map((name, ci) => ({ title: (spd ? '스피드 ' : '') + (ci + 1) + '장 ' + name, list: all.filter(s => s.chapter === ci + 1) })).filter(o => o.list.length);
+  sects.forEach(({ title, list }) => {
+    const got = list.reduce((a, s) => a + (sv[s.n - 1] || 0), 0);
     const d = document.createElement('section');
-    d.className = 'chap';
-    d.innerHTML = '<h2><span>' + (ci + 1) + '장 ' + name + '</span><small>별 ' + got + '/' + list.length * 3 + '</small></h2><div class="stGrid"></div>';
+    d.className = 'chap' + (spd ? ' spd' : '');
+    d.innerHTML = '<h2><span>' + title + '</span><small>별 ' + got + '/' + list.length * 3 + '</small></h2><div class="stGrid"></div>';
     const grid = d.querySelector('.stGrid');
     list.forEach(s => {
       const b = document.createElement('button');
-      const sv = stars[s.n - 1] || 0, open = isOpen(s.n);
+      const v = sv[s.n - 1] || 0, open = isOpen(tab, s.n);
       b.type = 'button';
-      b.className = 'stBtn' + (next && next.n === s.n ? ' cur' : '');
+      b.className = 'stBtn' + (spd ? ' spd' : '') + (next && next.n === s.n ? ' cur' : '');
       b.disabled = !open;
-      b.innerHTML = '<b>' + s.n + '</b><span class="st">' + [1, 2, 3].map(i => '<img class="px" alt="" src="' + (i <= sv ? STAR_ON : STAR_OFF) + '">').join('') + '</span>';
-      b.setAttribute('aria-label', s.n + '판, 별 ' + sv + '개' + (open ? '' : ', 잠김'));
-      b.addEventListener('click', () => { SFX.click(); startStage(s.n); });
+      b.innerHTML = '<b>' + (spd ? '<img class="px" alt="" src="' + CLOCK_URL + '">' : '') + s.id + '</b><span class="st">' + [1, 2, 3].map(i => '<img class="px" alt="" src="' + (i <= v ? STAR_ON : STAR_OFF) + '">').join('') + '</span>';
+      b.setAttribute('aria-label', s.id + '판' + (spd ? ' (' + s.time + '초)' : '') + ', 별 ' + v + '개' + (open ? '' : ', 잠김'));
+      b.addEventListener('click', () => { SFX.click(); startStage(tab, s.n); });
       grid.appendChild(b);
     });
     box.appendChild(d);
@@ -838,8 +965,8 @@ function renderSelect() {
 $('unlockBtn').addEventListener('click', () => { unlockAll = !unlockAll; lsSet('unlockAll', unlockAll); renderSelect(); });
 $('resetBtn').addEventListener('click', () => {
   if (!confirm('별과 시간 기록을 지울까요?')) return;
-  stars = []; lsSet('stars', stars);
-  for (let i = 1; i <= STAGE_CHAPTERS.length; i++) lsSet('ctime_' + i, 0);
+  Object.keys(STAR_KEY).forEach(m => { starsOf[m] = []; lsSet(STAR_KEY[m], []); });
+  Object.values(LISTS).forEach(list => list.forEach(st => lsSet(timeKey(st), 0)));
   renderSelect();
 });
 
@@ -890,6 +1017,9 @@ const SFX = {
   start() { notes([523, 659, 784], 0.07, { vol: 0.05 }); },
   over(win) { win ? notes([523, 659, 784, 1047, 1319], 0.1, { vol: 0.05 }) : notes([523, 392, 330, 262], 0.12, { vol: 0.05, type: 'triangle' }); },
   click() { tone(660, 0.04, { vol: 0.04 }); },
+  tick() { tone(880, 0.05, { vol: 0.04 }); },
+  gold() { notes([1047, 1319, 1568, 2093], 0.05, { type: 'triangle', vol: 0.08 }); },
+  goldOn() { tone(1568, 0.08, { to: 2093, vol: 0.025 }); },
 };
 try { soundOn = localStorage.getItem(REC + 'sound') !== '0'; } catch (e) {}
 function showSound() {
@@ -935,6 +1065,24 @@ function pxClamp(text, x, y, size) {
   return [Math.min(Math.max(x, hw), W - hw), Math.min(Math.max(y, hh), H - hh)];
 }
 const COVER_ALPHA = { leaf: 1, snow: 0.7, mud: 0.62, web: 1 };
+let nowT = 0;
+// 황금 과일 테두리: 반짝이는 점이 테두리를 돎. 남은 1초는 깜빡임
+const goldVis = left => !(left < 1 && Math.floor(left * 8) % 2);
+function drawGold(X, Y, left) {
+  if (!goldVis(left)) return;
+  const h = cs * 0.46, bw = Math.max(4, snap(cs * 0.11));
+  const x0 = snap(X - h), y0 = snap(Y - h), w = snap(h * 2);
+  ctx.fillStyle = '#3B2418'; ctx.fillRect(x0, y0, w, bw + 1); ctx.fillRect(x0, y0 + w - bw - 1, w, bw + 1); ctx.fillRect(x0, y0, bw + 1, w); ctx.fillRect(x0 + w - bw - 1, y0, bw + 1, w);
+  ctx.fillStyle = '#F7C431'; ctx.fillRect(x0 + 1, y0 + 1, w - 2, bw - 1); ctx.fillRect(x0 + 1, y0 + w - bw, w - 2, bw - 1); ctx.fillRect(x0 + 1, y0 + 1, bw - 1, w - 2); ctx.fillRect(x0 + w - bw, y0 + 1, bw - 1, w - 2);
+  // 테두리 위를 도는 흰 점 2개
+  const per = (w - bw) * 4;
+  [0, 0.5].forEach(o => {
+    let d = ((nowT * 0.8 + o) % 1) * per, px, py;
+    const L = w - bw;
+    if (d < L) { px = x0 + d; py = y0; } else if ((d -= L) < L) { px = x0 + L; py = y0 + d; } else if ((d -= L) < L) { px = x0 + L - d; py = y0 + L; } else { d -= L; px = x0; py = y0 + L - d; }
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(snap(px), snap(py), bw, bw);
+  });
+}
 
 function draw() {
   ctx.clearRect(0, 0, W, H);
@@ -960,7 +1108,11 @@ function draw() {
     const a = B.grid[y][x];
     if (!a || eatenSet.has(y * B.C + x)) continue;
     const X = (a.vx + 0.5) * cs, Y = (a.vy + 0.5) * cs;
-    if (a.k === 'f') drawSprite(FRUITS[a.c].img, X, Y, inPath.has(y * B.C + x) ? 0.92 : (B.flower[y][x] ? 0.7 : 0.84));
+    if (a.k === 'f') {
+      if (a.gold > 0 && goldVis(a.gold)) { ctx.fillStyle = '#FFF0A0'; ctx.fillRect(snap(X - cs * 0.46), snap(Y - cs * 0.46), snap(cs * 0.92), snap(cs * 0.92)); }
+      drawSprite(FRUITS[a.c].img, X, Y, inPath.has(y * B.C + x) ? 0.92 : (B.flower[y][x] ? 0.7 : 0.84));
+      if (a.gold > 0) drawGold(X, Y, a.gold);
+    }
     else if (a.k === 'bug') drawSprite(OBS_ART.bug.img, X, Y, 0.84);
     else {
       const sx = a.hit > 0 ? Math.sin(a.hit * 60) * cs * 0.05 : 0;
@@ -980,7 +1132,9 @@ function draw() {
     if (!c || eatenSet.has(y * B.C + x)) continue;
     const art = c.t === 'snow' && c.hp < 2 ? OBS_ART.snowThin : OBS_ART[c.t];
     ctx.globalAlpha = COVER_ALPHA[c.t];
-    drawSprite(art.img, (x + 0.5) * cs, (y + 0.5) * cs, 0.96);
+    // 시간 진흙: 퍼지기 1초 전에 살짝 흔들림
+    const sh = c.t === 'mud' && mudSoon(B) ? Math.round(Math.sin(nowT * 40) * cs * 0.05) : 0;
+    drawSprite(art.img, (x + 0.5) * cs + sh, (y + 0.5) * cs, 0.96);
     ctx.globalAlpha = 1;
   }
 
@@ -1044,15 +1198,27 @@ function loop(now, manual) {
       return false;
     });
   }
+  nowT = now / 1000;
   if (state === 'play') {
     if (!ending) playTime += dt;
     if (anim) {
+      // 먹는 애니메이션 중에는 남은 시간이 멈춤
       anim.d += cs * 12 * dt;
       while (anim.eaten < anim.cells.length && anim.d >= anim.cum[anim.eaten]) SFX.nom(anim.eaten++);
       if (anim.d >= anim.cum[anim.cum.length - 1] + cs * 0.4) finishEat();
-    } else if (ending && settledAll()) {
-      ending.t -= dt;
-      if (ending.t <= 0) showResult(ending.win);
+    } else if (ending) {
+      if (settledAll()) {
+        ending.t -= dt;
+        if (ending.t <= 0) showResult(ending.win);
+      }
+    } else if (B.timed) {
+      const tv = timeStep(B, dt);
+      if (tv.spread) { popups.push({ x: (tv.spread[0] + 0.5) * cs, y: (tv.spread[1] + 0.5) * cs, text: '퍼짐!', t: 1, color: '#B07A40' }); SFX.mud(); }
+      if (tv.goldOn) SFX.goldOn();
+      const sec = secLeft(B);
+      if (sec < lastSec && sec <= 5 && sec > 0) SFX.tick();
+      lastSec = sec;
+      if (B.time <= 0) { ending = { win: false, t: 0.6 }; dragging = false; path = []; }
     }
   }
   if (state === 'play' || state === 'over') {
@@ -1060,8 +1226,18 @@ function loop(now, manual) {
     popups = popups.filter(p => p.t > 0);
   }
   if (B && state !== 'select') {
-    $('moves').textContent = B.moves;
-    $('moves').classList.toggle('low', B.moves <= 3);
+    if (B.timed) {
+      const sec = secLeft(B);
+      $('moves').textContent = sec;
+      $('moves').classList.toggle('low', sec <= 5);
+      // 남은 시간을 12칸으로 (한 칸 = 제한 시간 / 12, 황금 과일로 넘쳐도 12칸)
+      const lit = Math.min(SEGS, Math.ceil(B.time / (stage.time / SEGS) - 1e-6));
+      segEls.forEach((el, i) => el.classList.toggle('on', i < lit));
+      $('timebar').classList.toggle('low', B.time <= 5);
+    } else {
+      $('moves').textContent = B.moves;
+      $('moves').classList.toggle('low', B.moves <= 3);
+    }
     showHudStars();
     showGoals();
   }
@@ -1072,10 +1248,14 @@ function loop(now, manual) {
 
 // TEST: 주소 끝에 #s=21 이면 그 판 바로 시작, &bot 이면 자동으로 먹기 (화면 확인용)
 function testHook() {
-  const h = location.hash, m = h.match(/s=(\d+)/);
+  // #s=S5 는 S판, #s=X3 은 X판
+  const h = location.hash, m = h.match(/s=([SXsx]?)(\d+)/);
   if (!m) return false;
+  const mode = { '': 'normal', s: 'speed', x: 'speedx' }[m[1].toLowerCase()];
+  if (!LISTS[mode][+m[2] - 1]) return false;
   window.addEventListener('error', e => { document.body.dataset.err = (document.body.dataset.err || '') + e.message + ' @' + e.lineno + ';'; });
-  startStage(+m[1]);
+  tab = mode;
+  startStage(mode, +m[2]);
   if (state === 'intro') { $('introOv').classList.add('hide'); state = 'play'; }
   if (/bot/.test(h)) setInterval(() => loop(performance.now(), true), 16); // 창이 안 보이는 브라우저에서도 돌게
   if (/bot/.test(h)) setInterval(() => {
@@ -1091,7 +1271,7 @@ function testHook() {
     if (!p) return;
     path = p; startEat(); path = [];
     document.body.dataset.turns = (+document.body.dataset.turns || 0) + 1;
-    document.body.dataset.info = 'moves ' + B.moves + ' state ' + state + ' ' + stage.goals.map(g2 => goalProg(B, g2).join('/')).join(' ');
+    document.body.dataset.info = (B.timed ? 'time ' + secLeft(B) : 'moves ' + B.moves) + ' state ' + state + ' ' + stage.goals.map(g2 => goalProg(B, g2).join('/')).join(' ');
   }, 150);
   return true;
 }
