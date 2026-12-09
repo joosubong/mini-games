@@ -213,33 +213,49 @@ function shuffleBoard(B) {
   }
 }
 
-// 비눗방울 태우기: 줄에서 비눗방울 옆 칸(8방향)이 처음 나오는 곳 i 부터 줄 끝까지 따라감
-// 한 줄에 하나만 (먼저 닿은 것). 따라가는 길에 맨 위 줄 칸이 있으면 그 칸 번호 fly 에서 하늘로
-function bubbleRide(B, path) {
-  for (let i = 0; i < path.length; i++) {
-    for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) {
-      const a = B.grid[y][x];
-      if (!a || a.k !== 'bubble' || !near8(path[i], [x, y])) continue;
-      let fly = -1;
-      for (let j = i; j < path.length; j++) if (path[j][1] === 0) { fly = j; break; }
-      return { from: [x, y], i, fly, to: path[path.length - 1] };
-    }
+// 비눗방울 태우기: 줄 옆(8방향)에 닿은 비눗방울은 전부 따라감. 각자 줄에서 처음 닿은 칸 i 부터 줄 끝까지
+// 따라가는 길에 맨 위 줄 칸이 있으면 그 칸 번호 fly 에서 하늘로
+// 줄 끝에서 멈추는 것들은 원래 더 아래 있던 것이 줄 끝 칸, 나머지는 그 위로 차례로 쌓임 (위 칸 과일은 비켜 사라짐)
+// 위로 쌓을 칸이 모자라면 맨 위 줄까지 올라가 하늘로. up: 줄 끝에서 위로 더 올라가는 칸들
+function bubbleRides(B, path) {
+  const out = [];
+  for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) {
+    const a = B.grid[y][x];
+    if (!a || a.k !== 'bubble') continue;
+    const i = path.findIndex(p => near8(p, [x, y]));
+    if (i < 0) continue;
+    let fly = -1;
+    for (let j = i; j < path.length; j++) if (path[j][1] === 0) { fly = j; break; }
+    out.push({ from: [x, y], i, fly, to: path[path.length - 1], up: [] });
   }
-  return null;
+  const free = new Set(path.map(p => p[1] * B.C + p[0]).concat(out.map(o => o.from[1] * B.C + o.from[0])));
+  const end = path[path.length - 1];
+  let cy = end[1] + 1;
+  out.filter(o => o.fly < 0).sort((a, b) => b.from[1] - a.from[1] || a.from[0] - b.from[0]).forEach((o, k) => {
+    if (k === 0) { cy = end[1]; return; }
+    let y = cy - 1;
+    while (y >= 0 && !free.has(y * B.C + end[0]) && isFixed(B.grid[y][end[0]])) y--;
+    for (let yy = end[1] - 1; yy >= Math.max(y, 0); yy--) o.up.push([end[0], yy]);
+    if (y < 0) { o.fly = path.length + o.up.length - 1; o.to = [end[0], 0]; }
+    else { o.to = [end[0], y]; cy = y; }
+  });
+  return out;
 }
+// 예전 이름 (한 개만 필요할 때): 첫 번째 것
+const bubbleRide = (B, path) => bubbleRides(B, path)[0] || null;
 
 // 한 번 먹기: 과일을 없애고 일어난 일을 돌려준다. 채우기(fill)와 새싹 자라기(grow)는 화면이 따로 부름 (물 애니메이션 뒤에)
 function eat(B, path) {
   const n = path.length, c = B.grid[path[0][1]][path[0][0]].c;
-  const ev = { n, c, water: waterRoutes(B, path), ride: bubbleRide(B, path) };
+  const ev = { n, c, water: waterRoutes(B, path), rides: bubbleRides(B, path) };
   B.moves--; B.eaten[c] += n; B.chains.push(n);
   path.forEach(([x, y]) => B.grid[y][x] = null);
-  if (ev.ride) {
-    const r = ev.ride, a = B.grid[r.from[1]][r.from[0]];
-    B.grid[r.from[1]][r.from[0]] = null;
+  const bs = ev.rides.map(r => { const a = B.grid[r.from[1]][r.from[0]]; B.grid[r.from[1]][r.from[0]] = null; return a; });
+  ev.rides.forEach((r, k) => {
+    const a = bs[k];
     if (r.fly >= 0) B.bubblesGone++;
     else { a.x = a.vx = r.to[0]; a.y = a.vy = r.to[1]; B.grid[r.to[1]][r.to[0]] = a; }
-  }
+  });
   return ev;
 }
 // 물 주기: 줄 안에 샘 옆 칸과 새싹 옆 칸(8방향)이 둘 다 있으면, 샘에서 줄을 따라 그 새싹까지 물길
@@ -510,15 +526,18 @@ function pointAt(a, d) {
 function startEat() {
   anim = Object.assign(lineOf(path), { d: 0, cells: path.slice(), eaten: 0 });
   // 비눗방울: 원래 칸에서 줄 i 번째 칸으로, 그 뒤 줄을 따라 끝까지 (애벌레가 i 칸을 지날 때 출발)
-  const rd = bubbleRide(B, path);
-  if (rd) {
-    const cells = [rd.from].concat(path.slice(rd.i));
-    anim.ride = Object.assign(rd, { line: lineOf(cells), start: anim.cum[rd.i], flyAt: rd.fly >= 0 ? rd.fly - rd.i + 1 : -1, flown: false });
-    anim.ride.end = anim.ride.start + anim.ride.line.cum[cells.length - 1];
-  }
+  // 여러 개면 같은 칸에서 출발하는 것끼리 조금씩 늦게 (겹쳐 보이지 않게)
+  const seen = {};
+  anim.rides = bubbleRides(B, path).map(rd => {
+    const cells = [rd.from].concat(path.slice(rd.i), rd.up);
+    const lag = (seen[rd.i] = (seen[rd.i] || 0) + 1) - 1;
+    const o = Object.assign(rd, { line: lineOf(cells), start: anim.cum[rd.i] + lag * cs * 0.7, flyAt: rd.fly >= 0 ? rd.fly - rd.i + 1 : -1, flown: false });
+    o.end = o.start + o.line.cum[cells.length - 1];
+    return o;
+  });
 }
 // 비눗방울이 줄을 따라간 거리
-const rideD = a => Math.max(0, a.d - a.ride.start);
+const rideD = (a, rd) => Math.max(0, a.d - rd.start);
 
 const WATER_DUR = 0.5;
 function finishEat() {
@@ -807,7 +826,7 @@ function draw() {
   // 잇는 중 표시: 샘 옆을 지나면 샘이 반짝, 새싹 옆까지 지나면 새싹도 반짝
   // 비눗방울 옆을 지나면 비눗방울이 반짝, 줄 끝에 반투명 비눗방울 (맨 위 줄에 닿으면 대신 하늘이 반짝)
   const hot = new Set();
-  let ghost = null;
+  const ghost = [];
   skyGlow = false;
   if (path.length) {
     let springOn = false;
@@ -816,11 +835,10 @@ function draw() {
       if (a && a.k === 'spring' && path.some(p => near8(p, [x, y]))) { springOn = true; hot.add(y * B.C + x); }
     }
     if (springOn) B.sprouts.forEach(s => { if (s.g < 2 && path.some(p => near8(p, [s.x, s.y]))) hot.add(s.y * B.C + s.x); });
-    const rd = bubbleRide(B, path);
-    if (rd) {
+    bubbleRides(B, path).forEach(rd => {
       hot.add(rd.from[1] * B.C + rd.from[0]);
-      if (rd.fly >= 0) skyGlow = true; else ghost = rd.to;
-    }
+      if (rd.fly >= 0) skyGlow = true; else ghost.push(rd.to);
+    });
   }
   hot.forEach(i => drawGlow(i % B.C, Math.floor(i / B.C)));
   // 고정 칸 먼저, 과일은 그 위로 (떨어지는 과일이 고정 칸을 지나가는 모습). 비눗방울은 과일 위에
@@ -843,10 +861,10 @@ function draw() {
   }
   B.rivers.forEach(drawArrows);
   ctx.restore();
-  const rideNow = anim && anim.ride;
+  const rideNow = anim ? anim.rides : [];
   for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) {
     const a = B.grid[y][x];
-    if (!a || a.k !== 'bubble' || (rideNow && rideNow.from[0] === x && rideNow.from[1] === y)) continue;
+    if (!a || a.k !== 'bubble' || rideNow.some(rd => rd.from[0] === x && rd.from[1] === y)) continue;
     drawBubbleAt((x + 0.5) * cs, (y + 0.5) * cs + bob(x, y), 0.95);
   }
 
@@ -861,7 +879,7 @@ function draw() {
       ctx.strokeStyle = '#3B2418'; ctx.lineWidth = cs * 0.22; ctx.stroke();
       ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = cs * 0.22 - bw * 2; ctx.stroke();
     }
-    if (ghost) drawBubbleAt((ghost[0] + 0.5) * cs, (ghost[1] + 0.5) * cs, 0.45);
+    ghost.forEach(g => drawBubbleAt((g[0] + 0.5) * cs, (g[1] + 0.5) * cs, 0.45));
     const l = ctr(path[path.length - 1]);
     const fs = Math.floor(cs * 0.36), tp = pxClamp(path.length, l[0] + cs * 0.34, l[1] - cs * 0.34, fs);
     pxText(path.length, tp[0], tp[1], fs, '#FFFFFF');
@@ -871,7 +889,7 @@ function draw() {
     for (let k = 0; k < segs; k++) seg.push(pointAt(anim, anim.d - k * cs * 0.22));
     drawWorm(seg);
     // 애벌레 뒤를 따라가는 비눗방울
-    if (rideNow && !rideNow.flown) { const p = pointAt(rideNow.line, rideD(anim)); drawBubbleAt(p[0], p[1] + bob(0, 0), 0.95); }
+    rideNow.forEach(rd => { if (!rd.flown) { const p = pointAt(rd.line, rideD(anim, rd)); drawBubbleAt(p[0], p[1] + bob(rd.from[0], rd.from[1]), 0.95); } });
   }
   // 하늘로 날아가는 비눗방울: 위로 올라가며 사라짐
   flyers.forEach(f => drawBubbleAt(f.x + Math.sin(f.t * 12) * cs * 0.08, f.y - f.t * cs * 2.5, Math.max(0, 1 - f.t / 0.9)));
@@ -904,15 +922,18 @@ function loop(now, manual) {
       anim.d += cs * 12 * dt;
       while (anim.eaten < anim.cells.length && anim.d >= anim.cum[anim.eaten]) SFX.nom(anim.eaten++);
       // 비눗방울이 맨 위 줄 칸에 닿는 순간 하늘로
-      const rd = anim.ride;
-      if (rd && !rd.flown && rd.flyAt >= 0 && rideD(anim) >= rd.line.cum[rd.flyAt]) {
-        rd.flown = true;
-        const p = rd.line.pts[rd.flyAt];
-        flyers.push({ x: p[0], y: p[1], t: 0 });
-        popups.push({ x: p[0], y: p[1] + cs * 0.4, text: '날아가요!', t: 1.2, color: '#8FD0F5' });
-        SFX.fly();
-      }
-      if (anim.d >= Math.max(anim.cum[anim.cum.length - 1] + cs * 0.4, rd && !rd.flown ? rd.end : 0)) finishEat();
+      let rideEnd = 0;
+      anim.rides.forEach(rd => {
+        if (!rd.flown && rd.flyAt >= 0 && rideD(anim, rd) >= rd.line.cum[rd.flyAt]) {
+          rd.flown = true;
+          const p = rd.line.pts[rd.flyAt];
+          flyers.push({ x: p[0], y: p[1], t: 0 });
+          popups.push({ x: p[0], y: p[1] + cs * 0.4, text: '날아가요!', t: 1.2, color: '#8FD0F5' });
+          SFX.fly();
+        }
+        if (!rd.flown) rideEnd = Math.max(rideEnd, rd.end);
+      });
+      if (anim.d >= Math.max(anim.cum[anim.cum.length - 1] + cs * 0.4, rideEnd)) finishEat();
     } else if (water) {
       water.t += dt;
       if (water.t >= WATER_DUR + 0.15) { const ev = water.ev; water = null; afterEat(ev); }
@@ -946,7 +967,7 @@ function loop(now, manual) {
 function testHook() {
   const h = location.hash, m = h.match(/t=(\d)-(\d)/);
   if (!m || !IDEAS[+m[1] - 1] || +m[2] < 1 || +m[2] > IDEAS[+m[1] - 1].stages.length) return false;
-  window.__t = { B: () => B, cs: () => cs, groups, bubbleRide, near8, st: () => ({ state, post, anim: !!anim, water: !!water, ending, dragging }) }; // TEST: 화면 확인 스크립트용
+  window.__t = { B: () => B, cs: () => cs, groups, bubbleRide, bubbleRides, near8, st: () => ({ state, post, anim: !!anim, water: !!water, ending, dragging }) }; // TEST: 화면 확인 스크립트용
   window.addEventListener('error', e => { document.body.dataset.err = (document.body.dataset.err || '') + e.message + ' @' + e.lineno + ';'; });
   startStage(+m[1] - 1, +m[2]);
   $('introOv').classList.add('hide'); state = 'play';
