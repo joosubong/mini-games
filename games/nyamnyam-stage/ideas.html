@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>냠냠 과일벌레 새 아이디어 테스트</title>
+<style>
+/* 갈무리 폰트 (SIL OFL, Galmuri-OFL.txt) */
+@font-face{font-family:"Galmuri11";src:url("Galmuri11.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Galmuri11";src:url("Galmuri11-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:light;--bg:#FDF3E1;--ink:#3B2418;--card:#FFFAF0;--red:#E8463A;--yellow:#F7C431;--green:#7CC044}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"Galmuri11",system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:12px;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;overflow:hidden}
+.px{image-rendering:pixelated;image-rendering:crisp-edges}
+button{font:inherit;font-weight:700;color:var(--ink);background:var(--card);border:4px solid var(--ink);border-radius:0;box-shadow:4px 4px 0 var(--ink);cursor:pointer;min-height:44px;padding:8px 14px}
+button:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
+button:focus-visible{outline:4px solid var(--yellow);outline-offset:2px}
+button:disabled{cursor:default;opacity:.45}
+button:disabled:active{transform:none;box-shadow:4px 4px 0 var(--ink)}
+button.red{background:var(--red);color:#fff}
+button.wide{display:block;width:100%}
+button.test{background:#E8D5B5;font-size:12px}
+
+#wrap{position:relative;max-width:540px;margin:0 auto;padding:6px 6px 0;display:flex;flex-direction:column;align-items:center;gap:6px}
+#hud{width:100%;display:flex;gap:6px;align-items:stretch}
+#hud button{flex:none;width:auto;padding:0 8px;font-size:12px;box-shadow:2px 2px 0 var(--ink)}
+#hud button:active{transform:translate(2px,2px)}
+.stat{flex:1;background:var(--card);border:4px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:2px 6px;display:flex;flex-direction:column;justify-content:center;line-height:1.2;white-space:nowrap;overflow:hidden}
+.stat small{font-size:12px;opacity:.75}
+.stat b{font-size:16px;font-weight:700}
+.stat b.low{color:var(--red)}
+#goalBar{width:100%;display:flex;gap:6px}
+.goal{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:var(--card);border:4px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:2px 6px;min-height:36px;white-space:nowrap;overflow:hidden}
+.goal img{width:24px;height:24px;flex:none}
+.goal b{font-size:16px}
+.goal.done{background:#C9E59E}
+#sky{display:block;border:4px solid var(--ink);border-bottom:0;margin-bottom:-6px}
+#boardBox{position:relative;border:4px solid var(--ink);box-shadow:4px 4px 0 var(--ink);line-height:0;background:var(--bg)}
+canvas#cv{touch-action:none;display:block}
+#msg{position:absolute;left:0;right:0;bottom:16px;font-size:24px;font-weight:700;color:var(--red);text-align:center;pointer-events:none;line-height:1.2;text-shadow:2px 0 0 #fff,-2px 0 0 #fff,0 2px 0 #fff,0 -2px 0 #fff}
+
+.screen{position:fixed;inset:0;background:var(--bg);z-index:4;overflow-y:auto;touch-action:pan-y}
+#selIn{max-width:540px;margin:0 auto;padding:16px 12px 40px;display:flex;flex-direction:column;gap:14px}
+#selIn h1{font-size:22px;font-weight:700;line-height:1.2;text-shadow:3px 3px 0 var(--yellow);text-align:center}
+#selIn > p{text-align:center}
+#ideaList{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ideaBtn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;font-size:16px}
+.ideaBtn img{width:48px;height:48px;background:#C9E59E;border:3px solid var(--ink)}
+.ideaBtn[aria-pressed="true"]{background:var(--yellow)}
+#pick{background:var(--card);border:4px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:10px;display:flex;flex-direction:column;gap:8px}
+#pick h2{font-size:16px}
+#pickRow{display:flex;gap:10px}
+#pickRow button{flex:1;font-size:18px}
+
+.ov{position:fixed;inset:0;background:rgba(59,36,24,.6);display:flex;align-items:center;justify-content:center;z-index:6;padding:16px}
+.hide{display:none!important}
+.panel{background:var(--card);border:4px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:20px 18px;text-align:center;width:min(100%,320px);display:flex;flex-direction:column;gap:12px}
+.panel h2{font-size:24px;font-weight:700;line-height:1.2}
+.btnRow{display:flex;gap:8px}
+.btnRow button{flex:1;padding:8px 4px}
+.introPic{display:flex;justify-content:center}
+.introPic img{width:72px;height:72px;background:#C9E59E;border:4px solid var(--ink)}
+.introTxt{font-size:16px;line-height:1.5}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="hud">
+    <button id="homeBtn" type="button">처음</button>
+    <div class="stat"><small>아이디어</small><b id="stName"></b></div>
+    <div class="stat"><small>남은 횟수</small><b id="moves">0</b></div>
+    <button id="testClearBtn" class="test" type="button">바로<br>클리어</button><!-- TEST -->
+  </div>
+  <div id="goalBar"></div>
+  <canvas id="sky" class="hide" aria-hidden="true"></canvas>
+  <div id="boardBox">
+    <canvas id="cv"></canvas>
+    <div id="msg"></div>
+  </div>
+</div>
+
+<div id="select" class="screen"><div id="selIn">
+  <h1>새 아이디어 테스트</h1>
+  <p>테스트용 페이지</p>
+  <div id="ideaList"></div>
+  <div id="pick" class="hide">
+    <h2 id="pickH"></h2>
+    <div id="pickRow">
+    </div>
+  </div>
+  <button id="soundBtn" type="button"></button>
+</div></div>
+
+<div id="introOv" class="ov hide"><div class="panel" role="dialog" aria-modal="true" aria-labelledby="introH">
+  <h2 id="introH"></h2>
+  <div class="introPic"><img id="introImg" class="px" alt=""></div>
+  <p id="introTxt" class="introTxt"></p>
+  <button id="introBtn" class="red wide" type="button">시작</button>
+</div></div>
+
+<div id="resultOv" class="ov hide"><div class="panel" role="dialog" aria-modal="true" aria-labelledby="resultH">
+  <h2 id="resultH">클리어!</h2>
+  <p id="resultSub"></p>
+  <div class="btnRow">
+    <button id="againBtn" type="button">다시</button>
+    <button id="nextBtn" class="red" type="button">다음 판</button>
+    <button id="listBtn" type="button">처음으로</button>
+  </div>
+</div></div>
+
+<script>
+{
+/* CORE START: 판 규칙 (화면과 상관없는 부분) */
+
+/* ===== 판 설정: 여기 숫자만 바꿔 보면 됨 ===== */
+/* 비눗방울
+   cols x rows: 판 크기, fruits: 과일 종류 수 (사과, 수박, 포도, 레몬, 블루베리 순서로 앞에서),
+   moves: 먹기 횟수, bubbles: 맨 아래 줄에서 비눗방울이 있는 열 번호 (왼쪽 끝이 0) */
+const BUBBLE_SET = [
+  { cols: 7, rows: 10, fruits: 4, moves: 15, bubbles: [3] },
+  { cols: 7, rows: 10, fruits: 4, moves: 15, bubbles: [0, 6] },
+  { cols: 7, rows: 10, fruits: 4, moves: 18, bubbles: [1, 3, 5] },
+  { cols: 8, rows: 14, fruits: 5, moves: 20, bubbles: [1, 4, 6] },
+];
+/* 개울: rivers 는 개울 줄들 { y: 줄 번호 (맨 위가 0), dir: 1 오른쪽 / -1 왼쪽 }
+   flow: 'turn' 한 번 먹을 때마다 1칸, 'time' sec 초마다 1칸
+   목표: want [[과일 번호, 개수]] (0 사과, 1 수박, 2 포도, 3 레몬) 또는 chain { len: 몇 개 이상 줄, n: 몇 번 } */
+const RIVER_SET = [
+  { cols: 7, rows: 10, fruits: 4, moves: 18, rivers: [{ y: 6, dir: 1 }], flow: 'turn', sec: 2, want: [[0, 20]] },
+  { cols: 7, rows: 10, fruits: 4, moves: 18, rivers: [{ y: 6, dir: 1 }], flow: 'time', sec: 2, want: [[0, 20]] },
+  { cols: 7, rows: 10, fruits: 4, moves: 18, rivers: [{ y: 7, dir: 1 }, { y: 3, dir: -1 }], flow: 'time', sec: 2, chain: { len: 8, n: 3 } },
+];
+/* ===== 설정 끝 ===== */
+
+const MIN_CHAIN = 3, MOVES = 20; // MOVES: 판에 moves 가 없을 때 (물 주기)
+// 과일 번호: 0 사과, 1 수박, 2 포도, 3 레몬, 4 블루베리 (판마다 앞에서 fruits 개)
+const FRUIT_NAMES = ['사과', '수박', '포도', '레몬', '블루베리'];
+// 고정 칸: 안 떨어짐, 연결 안 됨. 과일은 고정 칸을 건너뛰어 떨어진다
+const FIXED = { spring: 1, sprout: 1, rock: 1, bubble: 1 };
+
+const T = (k, x, y) => ({ k, x, y });
+const IDEAS = [
+  { key: 'water', name: '물 주기', art: 'sprout2', text: '같은 과일로 샘과 새싹을 이어 주세요. 애벌레가 먹은 길로 물이 흘러요.', stages: [
+    // 샘 맨 위 가운데, 새싹은 같은 줄 4칸 아래
+    { cols: 6, rows: 8, fruits: 3, tiles: [T('spring', 2, 0), T('sprout', 2, 4)], goals: [{ type: 'grow' }] },
+    // 새싹 하나는 대각선 아래 3칸, 하나는 같은 줄 6칸 아래
+    { cols: 6, rows: 8, fruits: 3, tiles: [T('spring', 2, 0), T('sprout', 5, 3), T('sprout', 2, 6)], goals: [{ type: 'grow' }] },
+    // 샘 맨 위 왼쪽, 새싹 가운데와 오른쪽 아래, 땅에 박힌 돌 가운데 가로 3칸
+    { cols: 6, rows: 8, fruits: 3, tiles: [T('spring', 0, 0), T('sprout', 3, 5), T('sprout', 5, 7), T('rock', 1, 3), T('rock', 2, 3), T('rock', 3, 3)], goals: [{ type: 'grow' }] },
+  ] },
+  { key: 'bubble', name: '비눗방울', art: 'bubble', rev: true, text: '비눗방울 옆에서 줄을 이으면 애벌레를 따라 올라가요. 맨 위까지 데려가면 하늘로 날아가요!', stages: [
+
+  ].concat(BUBBLE_SET.map(s => ({ cols: s.cols, rows: s.rows, fruits: s.fruits, moves: s.moves,
+    tiles: s.bubbles.map(x => T('bubble', x, s.rows - 1)), goals: [{ type: 'bubble' }] }))) },
+  { key: 'river', name: '개울', art: 'boatIcon', text: '개울 위 과일은 배를 타고 계속 흘러가요. 줄이 딱 맞을 때 이어 주세요!',
+    stages: RIVER_SET.map(s => ({ cols: s.cols, rows: s.rows, fruits: s.fruits, moves: s.moves, rivers: s.rivers, flow: s.flow, sec: s.sec,
+      goals: s.chain ? [{ type: 'chain', len: s.chain.len, n: s.chain.n }] : s.want.map(([c, n]) => ({ type: 'fruit', c, n })) })) },
+];
+
+// rev: 거꾸로 (비눗방울 판은 항상): 과일이 아래에서 위로 올라가 채워짐. 처음 깔 때도 아래에서 올라옴
+function makeBoard(st, rnd, rev) {
+  const C = st.cols, R = st.rows;
+  const B = { st, C, R, nf: st.fruits, rev: !!rev, rnd: rnd || Math.random, grid: [], moves: st.moves || MOVES,
+    sprouts: [], bubblesTotal: 0, bubblesGone: 0, eaten: [0, 0, 0, 0, 0], chains: [], rivers: st.rivers || [] };
+  for (let y = 0; y < R; y++) B.grid.push(Array(C).fill(null));
+  (st.tiles || []).forEach(t => {
+    const a = { k: t.k, g: 0, x: t.x, y: t.y, vx: t.x, vy: t.y, q: [] };
+    B.grid[t.y][t.x] = a;
+    if (t.k === 'sprout') B.sprouts.push(a);
+    if (t.k === 'bubble') B.bubblesTotal++;
+  });
+  // 과일 깔기: 이을 곳이 3군데 이상 될 때까지
+  for (let t = 0; t < 300; t++) {
+    for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) {
+      if (!isFixed(B.grid[y][x])) B.grid[y][x] = { k: 'f', c: randFruit(B), vx: x, vy: rev ? y + R + 1 : y - R - 1, q: [[x, y]] };
+    }
+    if (countMoves(B) >= 3) break;
+  }
+  return B;
+}
+const isFixed = a => !!(a && FIXED[a.k]);
+function randFruit(B) { return Math.floor(B.rnd() * B.nf); }
+const inB = (B, x, y) => x >= 0 && y >= 0 && x < B.C && y < B.R;
+function canLink(B, x, y) { return inB(B, x, y) && B.grid[y][x] && B.grid[y][x].k === 'f'; }
+const near8 = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) === 1;
+
+// 같은 과일끼리 (대각선 포함) 이어진 덩어리 중 3개 이상인 것
+function groups(B) {
+  const seen = new Set(), out = [];
+  for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) {
+    if (!canLink(B, x, y) || seen.has(y * B.C + x)) continue;
+    const c = B.grid[y][x].c, st = [[x, y]], g = [];
+    seen.add(y * B.C + x);
+    while (st.length) {
+      const [px, py] = st.pop(); g.push([px, py]);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const X = px + dx, Y = py + dy;
+        if (canLink(B, X, Y) && !seen.has(Y * B.C + X) && B.grid[Y][X].c === c) { seen.add(Y * B.C + X); st.push([X, Y]); }
+      }
+    }
+    if (g.length >= MIN_CHAIN) out.push(g);
+  }
+  return out;
+}
+function countMoves(B) { return groups(B).length; }
+function shuffleBoard(B) {
+  const cells = [];
+  for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) if (canLink(B, x, y)) cells.push(B.grid[y][x]);
+  for (let t = 0; t < 300; t++) {
+    cells.forEach(a => a.c = randFruit(B));
+    if (countMoves(B) >= 2) break;
+  }
+}
+
+// 비눗방울 태우기: 줄에서 비눗방울 옆 칸(8방향)이 처음 나오는 곳 i 부터 줄 끝까지 따라감
+// 한 줄에 하나만 (먼저 닿은 것). 따라가는 길에 맨 위 줄 칸이 있으면 그 칸 번호 fly 에서 하늘로
+function bubbleRide(B, path) {
+  for (let i = 0; i < path.length; i++) {
+    for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) {
+      const a = B.grid[y][x];
+      if (!a || a.k !== 'bubble' || !near8(path[i], [x, y])) continue;
+      let fly = -1;
+      for (let j = i; j < path.length; j++) if (path[j][1] === 0) { fly = j; break; }
+      return { from: [x, y], i, fly, to: path[path.length - 1] };
+    }
+  }
+  return null;
+}
+
+// 한 번 먹기: 과일을 없애고 일어난 일을 돌려준다. 채우기(fill)와 새싹 자라기(grow)는 화면이 따로 부름 (물 애니메이션 뒤에)
+function eat(B, path) {
+  const n = path.length, c = B.grid[path[0][1]][path[0][0]].c;
+  const ev = { n, c, water: waterRoutes(B, path), ride: bubbleRide(B, path) };
+  B.moves--; B.eaten[c] += n; B.chains.push(n);
+  path.forEach(([x, y]) => B.grid[y][x] = null);
+  if (ev.ride) {
+    const r = ev.ride, a = B.grid[r.from[1]][r.from[0]];
+    B.grid[r.from[1]][r.from[0]] = null;
+    if (r.fly >= 0) B.bubblesGone++;
+    else { a.x = a.vx = r.to[0]; a.y = a.vy = r.to[1]; B.grid[r.to[1]][r.to[0]] = a; }
+  }
+  return ev;
+}
+// 물 주기: 줄 안에 샘 옆 칸과 새싹 옆 칸(8방향)이 둘 다 있으면, 샘에서 줄을 따라 그 새싹까지 물길
+// 새싹마다 길이가 가장 짧은 구간을 고름. 이미 꽃인 새싹은 뺌
+function waterRoutes(B, path) {
+  const out = [], springs = [], sprouts = [];
+  for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) {
+    const a = B.grid[y][x];
+    if (a && a.k === 'spring') springs.push([x, y]);
+    if (a && a.k === 'sprout' && a.g < 2) sprouts.push([x, y]);
+  }
+  sprouts.forEach(sp => {
+    let best = null;
+    springs.forEach(sg => path.forEach((p, i) => {
+      if (!near8(p, sg)) return;
+      path.forEach((q, j) => {
+        if (!near8(q, sp)) return;
+        const d = Math.abs(i - j);
+        if (!best || d < best.d) best = { d, from: sg, i, j };
+      });
+    }));
+    if (!best) return;
+    const step = best.j >= best.i ? 1 : -1, pts = [best.from];
+    for (let k = best.i; k !== best.j + step; k += step) pts.push(path[k]);
+    pts.push(sp);
+    out.push({ to: sp, pts });
+  });
+  return out;
+}
+function grow(B, ev) { ev.water.forEach(w => { const a = B.grid[w.to[1]][w.to[0]]; if (a && a.g < 2) a.g++; }); }
+
+// 빈칸 채우기: 줄마다 고정 칸을 건너뛰고 과일을 아래로 모은 뒤, 남은 위쪽 칸에 새 과일
+// 거꾸로: 위로 모으고 새 과일은 맨 아래에서
+// 개울 줄: 과일이 탄 배는 고정 칸처럼 건너뜀 (개울 과일은 아래로 안 내림)
+// 그래서 개울 아래 빈칸은 위 과일이 개울을 통과해 떨어져 채우고, 빈 배는 위에서 떨어진 과일이 탐
+function fill(B) {
+  const riverY = new Set(B.rivers.map(v => v.y));
+  for (let x = 0; x < B.C; x++) {
+    const ys = [];
+    for (let y = 0; y < B.R; y++) if (!isFixed(B.grid[y][x]) && !(riverY.has(y) && B.grid[y][x])) ys.push(y);
+    fillSeg(B, x, ys, true);
+  }
+}
+function fillSeg(B, x, ys, top) {
+  const slots = ys.slice();
+  if (B.rev) slots.reverse(); // 아래에서 위 순서로 보면 거꾸로도 같은 계산
+  const items = slots.map(y => B.grid[y][x]).filter(Boolean);
+  slots.forEach(y => B.grid[y][x] = null);
+  let k = slots.length - 1;
+  for (let i = items.length - 1; i >= 0; i--, k--) {
+    const y = slots[k], a = items[i];
+    B.grid[y][x] = a;
+    if (a.vy !== y || a.q.length) a.q.push([x, y]);
+  }
+  const m = k + 1;
+  for (let j = 0; j < m; j++) {
+    B.grid[slots[j]][x] = top ? { k: 'f', c: randFruit(B), vx: x, vy: B.rev ? B.R + m - 1 - j : j - m, q: [[x, slots[j]]] }
+      : { k: 'f', c: randFruit(B), vx: x, vy: slots[j], q: [], pop: 0.3 };
+  }
+}
+// 개울이 1칸 흐름: 개울 줄 과일이 dir 쪽으로, 끝 과일은 반대쪽 끝으로 (판 바깥에서 미끄러져 들어옴)
+const FLOW_DUR = 0.3;
+function flowRivers(B) {
+  B.rivers.forEach(({ y, dir }) => {
+    const row = B.grid[y].slice();
+    for (let x = 0; x < B.C; x++) {
+      const a = row[x];
+      if (!a || a.k !== 'f') continue;
+      const nx = (x + dir + B.C) % B.C;
+      B.grid[y][nx] = a;
+      if (nx !== x + dir) a.vx = dir > 0 ? -1 : B.C;
+      a.q.push([nx, y]); a.spd = 1 / FLOW_DUR;
+    }
+  });
+}
+
+// 목표 진행 [한 것, 목표]
+function goalProg(B, g) {
+  switch (g.type) {
+    case 'grow': return [B.sprouts.filter(s => s.g >= 2).length, B.sprouts.length];
+    case 'bubble': return [B.bubblesGone, B.bubblesTotal];
+    case 'fruit': return [Math.min(B.eaten[g.c], g.n), g.n];
+    case 'chain': return [Math.min(B.chains.filter(n => n >= g.len).length, g.n), g.n];
+  }
+  return [0, 1];
+}
+function allDone(B) { return B.st.goals.every(g => { const p = goalProg(B, g); return p[0] >= p[1]; }); }
+/* CORE END */
+
+/* 도트 그림 (글자 하나가 한 칸, . 은 빈칸) */
+const BASE_PAL = { K: '#3B2418', S: '#7A4A2A', L: '#3E8A2A' };
+const FRUITS = [
+  { pal: { R: '#E8463A', D: '#B52F25', H: '#FF9A8A' }, map: [
+    '......SLL...', '.....SLLLL..', '..KKKSKKK...', '.KRRRRRRRK..', 'KRHHRRRRRRK.', 'KRHRRRRRRRK.',
+    'KRRRRRRRRDK.', 'KRRRRRRRRDK.', 'KRRRRRRRDDK.', '.KRRRRRDDK..', '..KKRRDKK...', '....KKK.....'] },
+  { pal: { G: '#3FA34D', g: '#1F6B2E', D: '#2A7E38', H: '#9BE08A' }, map: [
+    '....KKKK....', '..KKGgGgKK..', '.KGgGGgGGgK.', '.KgGGgGGgGK.', 'KGgGGgGGgGGK', 'KGgHGgGGgGGK',
+    'KHgGGgGGgGGK', 'KGgGGgGGgGDK', '.KgGGgGGgDK.', '.KGgGGgGDgK.', '..KKGgGDKK..', '....KKKK....'] },
+  { pal: { P: '#9A5BCF', D: '#6B3A9A', H: '#D2A8F5' }, map: [
+    '.....SLL....', '....SLLLL...', '..KKKSKKK...', '.KPHPDPHPK..', '.KPPDPPPDK..', 'KPHPDPHPDPK.',
+    'KPPDPPPDPPK.', '.KPHPDPHPK..', '.KPPDPPDPK..', '..KPHPDPK...', '...KPPDK....', '....KKK.....'] },
+  { pal: { Y: '#F7D531', D: '#D3A41C', H: '#FFF6B0' }, map: [
+    '............', '......LL....', '....KKLK....', '..KKYYYYKK..', '.KYHHYYYYYK.', 'KYYHYYYYYYYK',
+    'KYYYYYYYYYDK', '.KYYYYYYYDK.', '..KKYYYDKK..', '....KKKK....', '............', '............'] },
+  { pal: { B: '#3F8FE0', b: '#1E4E8C', D: '#2A63A8', H: '#A8D0FF' }, map: [
+    '............', '....KKKK....', '..KKBBBBKK..', '.KBHBKKBBBK.', '.KBHKbbKBBK.', 'KBBBKbbKBBBK',
+    'KBBBBKKBBBDK', 'KBBBBBBBBBDK', '.KBBBBBBBDK.', '.KBBBBBBDDK.', '..KKBBBDKK..', '....KKKK....'] },
+];
+const WORM_PAL = { G: '#A8D85A', W: '#FFFFFF', B: '#3B2418', P: '#FF9AA8', K: '#3B2418' };
+const WORM_HEAD = ['..KKKKKK..', '.KGGGGGGK.', 'KGWWGGWWGK', 'KGWBGGWBGK', 'KGGGGGGGGK', 'KPGGGGGGPK', 'KGGGKKGGGK', '.KGGGGGGK.', '..KKKKKK..'];
+const SPROUT_PAL = { L: '#7CC044', H: '#B5E58A', D: '#3E8A2A', S: '#8A5A2A', P: '#FF8FB8', Y: '#F7C431' };
+const ART = {
+  // 샘: 파란 물 웅덩이
+  spring: { pal: { B: '#5BB8F0', H: '#C8EEFF', D: '#2E7FC0', G: '#9A9A9A' }, map: [
+    '............', '............', '...GGGGGG...', '.GGKKKKKKGG.', 'GKKBBBBBBKKG', 'KBBHHBBBBBBK',
+    'KBHBBBBHHBBK', 'KBBBBBBBBBBK', 'KDBBBHHBBBDK', '.KDDBBBBDDK.', '..KKDDDDKK..', '....KKKK....'] },
+  // 새싹 3단계: 새싹, 잎 두 장, 꽃
+  sprout0: { pal: SPROUT_PAL, map: [
+    '............', '............', '............', '............', '.KKK....KKK.', 'KLLLK..KLLLK',
+    'KLHLLKKLLHLK', '.KKLLKKLLKK.', '...KKDDKK...', '....KDDK....', '..KKSDDSKK..', '.KSSSSSSSSK.'] },
+  sprout1: { pal: SPROUT_PAL, map: [
+    '............', '......KKK...', '.....KLLLK..', '.KK..KLHLLK.', 'KLLK.KLLLLK.', 'KLHLKKKLLK..',
+    'KLLLLKDKK...', '.KLLLKDK....', '..KKKDDK....', '....KDDK....', '..KKSDDSKK..', '.KSSSSSSSSK.'] },
+  sprout2: { pal: SPROUT_PAL, map: [
+    '....KKKK....', '...KPPPPK...', '..KPPYYPPK..', '..KPYYYYPK..', '..KPPYYPPK..', '...KPPPPK...',
+    '.KK.KDDK.KK.', 'KLLKKDDKKLLK', 'KLHLKDDKLHLK', '.KKLLDDLLKK.', '..KKSDDSKK..', '.KSSSSSSSSK.'] },
+  // 땅에 반쯤 묻힌 돌
+  rock: { pal: { G: '#8A8A8A', H: '#C8C8C8', D: '#5E5E5E', S: '#8A5A2A', s: '#6B4220' }, map: [
+    '............', '............', '............', '....KKKK....', '..KKGGHHKK..', '.KGGHHGGGGK.',
+    'KGGHGGGGGDDK', 'KGGGGGGGDDDK', 'KSSSSSSSSSSK', 'KSsSSsSSSsSK', 'KSSsSSSsSSSK', 'KKKKKKKKKKKK'] },
+  // 비눗방울: 동글동글 무지개빛
+  bubble: { pal: { K: '#4A7FB5', C: '#DDF3FF', W: '#FFFFFF', P: '#F5B8E8', Y: '#FFF0A0', G: '#B8F0C8' }, map: [
+    '....KKKK....', '..KKCCPPKK..', '.KCWWCCPPYK.', '.KCWCCCCPYK.', 'KCWCCCCCCPYK', 'KCCCCCCCCPYK',
+    'KCCCCCCCCPYK', 'KPCCCCCCCYGK', '.KPCCCCCYGK.', '.KYPPCCYGGK.', '..KKYYGGKK..', '....KKKK....'] },
+  // 나뭇잎 배 (칸 아래쪽에 깔림)
+  boat: { pal: { L: '#7CC044', H: '#B5E58A', D: '#3E8A2A' }, map: [
+    '............', '............', '............', '............', '............', '............',
+    '............', '.K........K.', 'KLK......KLK', 'KLLKKKKKKLLK', '.KLHLDDLHLK.', '..KKKKKKKK..'] },
+};
+
+function paintMap(c2, map, pal, ox, oy) {
+  map.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch === '.' || !pal[ch]) return;
+    c2.fillStyle = pal[ch]; c2.fillRect(ox + x, oy + y, 1, 1);
+  }));
+}
+function sprite(map, pal) {
+  const c = document.createElement('canvas');
+  c.width = map[0].length; c.height = map.length;
+  paintMap(c.getContext('2d'), map, pal, 0, 0);
+  return c;
+}
+FRUITS.forEach(f => { f.pal = Object.assign({}, BASE_PAL, f.pal); f.img = sprite(f.map, f.pal); f.url = f.img.toDataURL(); });
+Object.values(ART).forEach(o => { o.pal = Object.assign({}, BASE_PAL, o.pal); o.img = sprite(o.map, o.pal); o.url = o.img.toDataURL(); });
+const HEAD_IMG = sprite(WORM_HEAD, WORM_PAL), HEAD_URL = HEAD_IMG.toDataURL();
+// 개울 아이콘: 물결 위 나뭇잎 배에 탄 사과
+ART.boatIcon = { url: (() => {
+  const c = document.createElement('canvas'); c.width = 14; c.height = 16;
+  const g = c.getContext('2d');
+  g.fillStyle = '#6FC3EE'; g.fillRect(0, 10, 14, 6);
+  g.fillStyle = '#C8EEFF'; [[1, 12], [2, 12], [8, 14], [9, 14], [11, 11]].forEach(([x, y]) => g.fillRect(x, y, 1, 1));
+  paintMap(g, ART.boat.map, ART.boat.pal, 1, 3);
+  paintMap(g, FRUITS[0].map, FRUITS[0].pal, 1, 0);
+  return c.toDataURL();
+})() };
+const tileArt = a => a.k === 'sprout' ? ART['sprout' + a.g] : ART[a.k];
+
+/* 상태 */
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+let cs = 40, W, H, dpr = 1;
+let B = null, idea = 0, sn = 1, path = [], dragging = false;
+let state = 'select', anim = null, water = null, popups = [], flyers = [], msgTimer = 0, lastT = 0, ending = null, nowT = 0;
+const sky = $('sky'), sctx = sky.getContext('2d');
+// 개울: post 먹고 다 떨어진 뒤 흐를 차례 ('turn'), riverT 다음 흐름까지 남은 초 ('time')
+let post = false, riverT = 0;
+
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  const maxW = Math.min(window.innerWidth - 24, 520);
+  const top = $('boardBox').getBoundingClientRect().top;
+  const maxH = window.innerHeight - top - 14;
+  const C = B ? B.C : 6, R = B ? B.R : 8;
+  cs = Math.max(30, Math.min(72, Math.floor(Math.min(maxW / C, maxH / R))));
+  W = C * cs; H = R * cs;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  // 하늘 띠: 판 위쪽 바깥
+  const SH = Math.round(cs * 0.6);
+  sky.width = Math.round(W * dpr); sky.height = Math.round(SH * dpr);
+  sky.style.width = W + 'px'; sky.style.height = SH + 'px';
+  sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  sctx.imageSmoothingEnabled = false;
+}
+window.addEventListener('resize', resize);
+
+function settledAll(withFlow) {
+  for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) { const a = B.grid[y][x]; if (a && a.q.length && (withFlow || !a.spd)) return false; }
+  return true;
+}
+function setMsg(text) {
+  $('msg').textContent = text;
+  clearTimeout(msgTimer);
+  msgTimer = setTimeout(() => $('msg').textContent = '', 1200);
+}
+
+/* 입력: 가로세로 대각선, 칸 중심 근처만 */
+function cellAt(e) {
+  const r = cv.getBoundingClientRect();
+  const px = e.clientX - r.left, py = e.clientY - r.top;
+  const x = Math.floor(px / cs), y = Math.floor(py / cs);
+  if (x < 0 || y < 0 || x >= B.C || y >= B.R) return null;
+  if (Math.hypot(px - (x + 0.5) * cs, py - (y + 0.5) * cs) > cs * 0.42) return null;
+  return [x, y];
+}
+function handle(e) {
+  const c = cellAt(e);
+  if (!c || !canLink(B, c[0], c[1])) return;
+  if (!path.length) { path.push(c); SFX.select(1); return; }
+  const last = path[path.length - 1];
+  if (c[0] === last[0] && c[1] === last[1]) return;
+  if (path.length >= 2) {
+    const pv = path[path.length - 2];
+    if (pv[0] === c[0] && pv[1] === c[1]) { path.pop(); SFX.undo(); return; }
+  }
+  if (!near8(c, last)) return;
+  if (path.some(p => p[0] === c[0] && p[1] === c[1])) return;
+  if (B.grid[c[1]][c[0]].c === B.grid[path[0][1]][path[0][0]].c) { path.push(c); SFX.select(path.length); }
+}
+const canInput = () => state === 'play' && !anim && !water && !post && !ending && settledAll();
+cv.addEventListener('pointerdown', e => {
+  if (!canInput()) return;
+  dragging = true;
+  try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  path = [];
+  handle(e);
+});
+cv.addEventListener('pointermove', e => { if (dragging) handle(e); });
+function endDrag() {
+  if (!dragging) return;
+  dragging = false;
+  if (state === 'play' && path.length >= MIN_CHAIN) startEat();
+  else if (path.length > 1) { setMsg('3개 이상 이어야 해요'); SFX.fail(); }
+  path = [];
+}
+cv.addEventListener('pointerup', endDrag);
+cv.addEventListener('pointercancel', endDrag);
+
+function ctr(p) { return [(p[0] + 0.5) * cs, (p[1] + 0.5) * cs]; }
+// 점들을 잇는 선 위의 거리 d 위치
+function lineOf(cells) {
+  const pts = cells.map(ctr), cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  return { pts, cum };
+}
+function pointAt(a, d) {
+  if (d <= 0) return a.pts[0];
+  const n = a.pts.length;
+  if (d >= a.cum[n - 1]) return a.pts[n - 1];
+  let i = 1;
+  while (a.cum[i] < d) i++;
+  const t = (d - a.cum[i - 1]) / (a.cum[i] - a.cum[i - 1]);
+  const p0 = a.pts[i - 1], p1 = a.pts[i];
+  return [p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t];
+}
+function startEat() {
+  anim = Object.assign(lineOf(path), { d: 0, cells: path.slice(), eaten: 0 });
+  // 비눗방울: 원래 칸에서 줄 i 번째 칸으로, 그 뒤 줄을 따라 끝까지 (애벌레가 i 칸을 지날 때 출발)
+  const rd = bubbleRide(B, path);
+  if (rd) {
+    const cells = [rd.from].concat(path.slice(rd.i));
+    anim.ride = Object.assign(rd, { line: lineOf(cells), start: anim.cum[rd.i], flyAt: rd.fly >= 0 ? rd.fly - rd.i + 1 : -1, flown: false });
+    anim.ride.end = anim.ride.start + anim.ride.line.cum[cells.length - 1];
+  }
+}
+// 비눗방울이 줄을 따라간 거리
+const rideD = a => Math.max(0, a.d - a.ride.start);
+
+const WATER_DUR = 0.5;
+function finishEat() {
+  const ev = eat(B, anim.cells);
+  anim = null;
+  // 물길이 있으면 물이 다 흐른 뒤에 새싹이 자라고 과일이 떨어짐
+  if (ev.water.length) { water = { ev, t: 0, lines: ev.water.map(w => lineOf(w.pts)) }; SFX.water(); }
+  else afterEat();
+}
+function afterEat(ev) {
+  if (ev) {
+    grow(B, ev);
+    ev.water.forEach(w => { const a = B.grid[w.to[1]][w.to[0]]; popups.push({ x: (w.to[0] + 0.5) * cs, y: (w.to[1] + 0.2) * cs, text: a.g >= 2 ? '꽃!' : '쑥쑥', t: 1.2, color: '#FF8FB8' }); });
+    SFX.save();
+  }
+  fill(B);
+  // 'turn' 개울: 과일이 다 떨어진 뒤 1칸 흐르고 나서 판정
+  if (B.st.flow === 'turn') post = true;
+  else endTurn();
+}
+function endTurn() {
+  if (allDone(B)) ending = { win: true, t: 0.6 };
+  else if (B.moves <= 0) ending = { win: false, t: 0.6 };
+  else if (!countMoves(B)) { shuffleBoard(B); setMsg('과일을 섞을게요!'); }
+}
+function doFlow() { flowRivers(B); SFX.stream(); }
+
+/* 화면 전환 */
+function hideAll() { ['select', 'resultOv', 'introOv'].forEach(id => $(id).classList.add('hide')); }
+function startStage(i, n) {
+  idea = i; sn = n;
+  const I = IDEAS[i];
+  B = makeBoard(I.stages[n - 1], null, !!I.rev);
+  $('sky').classList.toggle('hide', I.key !== 'bubble');
+  path = []; anim = null; water = null; popups = []; flyers = []; dragging = false; ending = null; post = false; riverT = B.st.sec || 2;
+  $('msg').textContent = '';
+  $('stName').textContent = I.name + ' ' + n;
+  buildGoals();
+  hideAll();
+  resize();
+  state = 'intro';
+  $('introH').textContent = I.name + ' ' + n + '판';
+  $('introImg').src = ART[I.art].url;
+  $('introTxt').textContent = I.text;
+  $('introOv').classList.remove('hide');
+  $('introBtn').focus();
+}
+$('introBtn').addEventListener('click', () => { $('introOv').classList.add('hide'); state = 'play'; SFX.start(); });
+
+function goalIcon(g) {
+  const img = u => '<img class="px" alt="" src="' + u + '">';
+  switch (g.type) {
+    case 'grow': return img(ART.sprout2.url);
+    case 'bubble': return img(ART.bubble.url);
+    case 'fruit': return img(FRUITS[g.c].url);
+    case 'chain': return img(HEAD_URL) + '<span>' + g.len + '개+</span>';
+  }
+}
+const goalName = g => ({ grow: '꽃', bubble: '비눗방울', chain: g.len + '개 이상 줄' })[g.type] || FRUIT_NAMES[g.c];
+let goalEls = [];
+function buildGoals() {
+  const bar = $('goalBar');
+  bar.innerHTML = '';
+  goalEls = B.st.goals.map(g => {
+    const d = document.createElement('div');
+    d.className = 'goal';
+    d.setAttribute('aria-label', '목표 ' + goalName(g));
+    d.innerHTML = goalIcon(g) + '<b></b>';
+    bar.appendChild(d);
+    return { el: d, b: d.querySelector('b'), last: '' };
+  });
+}
+function showGoals() {
+  B.st.goals.forEach((g, i) => {
+    const p = goalProg(B, g), s = p[0] + '/' + p[1], e = goalEls[i];
+    if (s !== e.last) { e.b.textContent = s; e.el.classList.toggle('done', p[0] >= p[1]); e.last = s; }
+  });
+}
+
+function goSelect() {
+  state = 'select'; dragging = false; path = []; anim = null; water = null; ending = null; post = false;
+  hideAll();
+  $('select').classList.remove('hide');
+}
+$('homeBtn').addEventListener('click', () => { SFX.click(); goSelect(); });
+// TEST: 바로 클리어
+$('testClearBtn').addEventListener('click', () => { if (state === 'play' && !anim && !water && !post && !ending) ending = { win: true, t: 0 }; });
+
+function showResult(win) {
+  state = 'over'; dragging = false; path = [];
+  SFX.over(win);
+  $('resultH').textContent = win ? '클리어!' : '실패...';
+  $('resultSub').textContent = IDEAS[idea].name + ' ' + sn + '판, 남은 횟수 ' + B.moves;
+  $('nextBtn').disabled = sn >= IDEAS[idea].stages.length;
+  $('resultOv').classList.remove('hide');
+  (win && sn < IDEAS[idea].stages.length ? $('nextBtn') : $('againBtn')).focus();
+}
+$('againBtn').addEventListener('click', () => startStage(idea, sn));
+$('nextBtn').addEventListener('click', () => startStage(idea, sn + 1));
+$('listBtn').addEventListener('click', goSelect);
+
+/* 첫 화면: 아이디어 버튼, 누르면 1~3판 고르기 */
+let pickIdea = -1;
+IDEAS.forEach((I, i) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'ideaBtn';
+  b.innerHTML = '<img class="px" alt="" src="' + ART[I.art].url + '"><span>' + (i + 1) + '. ' + I.name + '</span>';
+  b.setAttribute('aria-pressed', 'false');
+  b.addEventListener('click', () => {
+    SFX.click(); pickIdea = i;
+    document.querySelectorAll('.ideaBtn').forEach((o, k) => o.setAttribute('aria-pressed', k === i));
+    $('pickH').textContent = I.name + ': 판 고르기';
+    buildPick();
+    $('pick').classList.remove('hide');
+    $('pick').scrollIntoView({ block: 'nearest' });
+  });
+  $('ideaList').appendChild(b);
+});
+// 판 버튼: 고른 아이디어의 판 수만큼
+function buildPick() {
+  $('pickRow').innerHTML = '';
+  IDEAS[pickIdea].stages.forEach((s, k) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = (k + 1) + '판';
+    b.addEventListener('click', () => { SFX.click(); startStage(pickIdea, k + 1); });
+    $('pickRow').appendChild(b);
+  });
+}
+
+/* 소리: WebAudio 로 만드는 8비트 느낌 효과음 */
+let soundOn = true, actx = null;
+function audio() {
+  if (!soundOn) return null;
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+function tone(f, dur, opt) {
+  const a = audio(); if (!a) return;
+  opt = opt || {};
+  const t = a.currentTime + (opt.at || 0), o = a.createOscillator(), g = a.createGain();
+  o.type = opt.type || 'square';
+  o.frequency.setValueAtTime(f, t);
+  if (opt.to) o.frequency.exponentialRampToValueAtTime(opt.to, t + dur);
+  const v = opt.vol || 0.06;
+  g.gain.setValueAtTime(v, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(a.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+const notes = (list, step, opt) => list.forEach((f, i) => tone(f, step * 1.1, Object.assign({ at: i * step }, opt)));
+const SCALE = [0, 2, 4, 7, 9];
+const SFX = {
+  select(n) { const k = n - 1, semi = SCALE[k % 5] + 12 * Math.floor(k / 5); tone(392 * Math.pow(2, Math.min(semi, 36) / 12), 0.07, { vol: 0.05 }); },
+  undo() { tone(330, 0.06, { to: 220, vol: 0.04 }); },
+  fail() { notes([220, 165], 0.08, { vol: 0.05 }); },
+  nom(i) { tone(520 + i * 30, 0.06, { to: 260 + i * 15, type: 'triangle', vol: 0.12 }); },
+  bonus() { notes([784, 988, 1175, 1568], 0.06, { vol: 0.045 }); },
+  brk() { notes([300, 200, 140], 0.05, { type: 'triangle', vol: 0.1 }); },
+  fly() { notes([1047, 1319, 1568, 2093, 2637], 0.06, { type: 'sine', vol: 0.07 }); },
+  stream() { tone(520, 0.12, { to: 700, type: 'sine', vol: 0.025 }); tone(640, 0.1, { to: 480, type: 'sine', vol: 0.02, at: 0.1 }); },
+  water() { tone(600, 0.45, { to: 300, type: 'sine', vol: 0.08 }); },
+  save() { notes([659, 784, 1047, 1319], 0.07, { vol: 0.05 }); },
+  start() { notes([523, 659, 784], 0.07, { vol: 0.05 }); },
+  over(win) { win ? notes([523, 659, 784, 1047, 1319], 0.1, { vol: 0.05 }) : notes([523, 392, 330, 262], 0.12, { vol: 0.05, type: 'triangle' }); },
+  click() { tone(660, 0.04, { vol: 0.04 }); },
+};
+try { soundOn = localStorage.getItem('nyamIdeaTest_sound') !== '0'; } catch (e) {}
+function showSound() { $('soundBtn').textContent = soundOn ? '소리 켜짐' : '소리 꺼짐'; $('soundBtn').setAttribute('aria-pressed', soundOn); }
+$('soundBtn').addEventListener('click', () => {
+  soundOn = !soundOn;
+  try { localStorage.setItem('nyamIdeaTest_sound', soundOn ? '1' : '0'); } catch (e) {}
+  showSound(); SFX.click();
+});
+
+/* 그리기 */
+const snap = v => Math.round(v * dpr) / dpr;
+function drawSprite(img, X, Y, frac) {
+  const u = Math.max(1, Math.floor(cs * dpr * frac / img.width));
+  const w = img.width * u / dpr, h = img.height * u / dpr;
+  ctx.drawImage(img, snap(X - w / 2), snap(Y - h / 2), w, h);
+}
+function drawWorm(pts) {
+  const bs = snap(cs * 0.3), bw = Math.max(2, snap(cs * 0.06));
+  for (let i = pts.length - 1; i >= 1; i--) {
+    const x = snap(pts[i][0] - bs / 2), y = snap(pts[i][1] - bs / 2);
+    ctx.fillStyle = '#3B2418'; ctx.fillRect(x, y, bs, bs);
+    ctx.fillStyle = i % 2 ? '#A8D85A' : '#8CC248'; ctx.fillRect(x + bw, y + bw, bs - bw * 2, bs - bw * 2);
+  }
+  drawSprite(HEAD_IMG, pts[0][0], pts[0][1], 0.72);
+}
+function pxText(text, x, y, size, fill) {
+  ctx.font = '700 ' + size + 'px Galmuri11, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'miter'; ctx.miterLimit = 2;
+  ctx.strokeStyle = '#3B2418'; ctx.lineWidth = Math.max(3, size * 0.25);
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = fill; ctx.fillText(text, x, y);
+}
+function pxClamp(text, x, y, size) {
+  ctx.font = '700 ' + size + 'px Galmuri11, sans-serif';
+  const sw = Math.max(3, size * 0.25), hw = ctx.measureText(String(text)).width / 2 + sw, hh = size / 2 + sw / 2;
+  return [Math.min(Math.max(x, hw), W - hw), Math.min(Math.max(y, hh), H - hh)];
+}
+// 물길: 지금까지 흐른 만큼 굵은 파란 선
+function drawWater(l, frac) {
+  const total = l.cum[l.cum.length - 1], d = total * frac, pts = [l.pts[0]];
+  for (let i = 1; i < l.pts.length && l.cum[i] < d; i++) pts.push(l.pts[i]);
+  pts.push(pointAt(l, d));
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+  ctx.strokeStyle = '#2E7FC0'; ctx.lineWidth = cs * 0.24; ctx.stroke();
+  ctx.strokeStyle = '#5BB8F0'; ctx.lineWidth = cs * 0.16; ctx.stroke();
+  ctx.strokeStyle = '#C8EEFF'; ctx.lineWidth = cs * 0.05; ctx.stroke();
+}
+// 반짝임 (샘, 새싹 표시용): 칸 뒤에 연한 노랑이 깜빡임
+function drawGlow(x, y) {
+  ctx.globalAlpha = 0.45 + 0.35 * Math.sin(nowT * 10);
+  ctx.fillStyle = '#FFF6B0'; ctx.fillRect(x * cs + 2, y * cs + 2, cs - 4, cs - 4);
+  ctx.globalAlpha = 1;
+}
+// 비눗방울 (둥실둥실 위아래로)
+const bob = (x, y) => Math.round(Math.sin(nowT * 3 + x * 1.7 + y) * cs * 0.05);
+function drawBubbleAt(X, Y, alpha) {
+  ctx.globalAlpha = alpha;
+  drawSprite(ART.bubble.img, X, Y, 0.86);
+  ctx.globalAlpha = 1;
+}
+// 하늘 띠: 파란 바탕에 도트 구름. glow 이면 반짝임 (날아간다는 표시)
+const CLOUD = ['..WWW...', '.WWWWWW.', 'WWWWWWWW', '.WWWWWW.'];
+let skyGlow = false;
+function drawSky() {
+  if ($('sky').classList.contains('hide')) return;
+  const SH = sky.height / dpr;
+  sctx.clearRect(0, 0, W, SH);
+  sctx.fillStyle = '#8FD0F5'; sctx.fillRect(0, 0, W, SH);
+  if (skyGlow) { sctx.globalAlpha = 0.45 + 0.35 * Math.sin(nowT * 10); sctx.fillStyle = '#FFF6B0'; sctx.fillRect(0, 0, W, SH); sctx.globalAlpha = 1; }
+  const u = Math.max(2, Math.floor(cs / 14));
+  [0.1, 0.45, 0.8].forEach((f, k) => {
+    const cw = 8 * u, x0 = Math.round(((f * W + nowT * 6 * (k + 1)) % (W + cw)) - cw), y0 = Math.round(SH * (k % 2 ? 0.45 : 0.18));
+    CLOUD.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === 'W') { sctx.fillStyle = '#FFFFFF'; sctx.fillRect(x0 + x * u, y0 + y * u, u, u); } }));
+  });
+}
+
+// 개울 줄 바탕: 파란 물 + 흐르는 쪽으로 움직이는 줄무늬, 양쪽 끝 화살표
+function drawRiver(v) {
+  const y0 = v.y * cs;
+  ctx.fillStyle = '#6FC3EE'; ctx.fillRect(0, y0, W, cs);
+  ctx.fillStyle = '#9ED8F5';
+  const u = Math.max(2, snap(cs * 0.06)), step = cs * 0.7, off = ((nowT * cs * 0.6 * v.dir) % step + step) % step;
+  for (let k = -1; k < W / step + 1; k++) {
+    const x = k * step + off;
+    ctx.fillRect(snap(x), snap(y0 + cs * 0.25), snap(cs * 0.3), u);
+    ctx.fillRect(snap(x + step / 2), snap(y0 + cs * 0.7), snap(cs * 0.3), u);
+  }
+}
+// 개울 양쪽 끝 화살표 (작은 도트 삼각형, 과일 위에 그림)
+function drawArrows(v) {
+  const y0 = v.y * cs;
+  const s = Math.max(2, snap(cs * 0.07));
+  [0, W - s * 3 - cs * 0.08].forEach(ax => {
+    const cy = y0 + cs / 2;
+    ctx.fillStyle = '#1E4E8C';
+    for (let i = 0; i < 3; i++) {
+      const x = v.dir > 0 ? ax + i * s : ax + (2 - i) * s;
+      ctx.fillRect(snap(x + cs * 0.04), snap(cy - (3 - i) * s), s, (3 - i) * s * 2);
+    }
+  });
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  if (!B) return;
+  for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) {
+    ctx.fillStyle = (x + y) % 2 ? '#B8DA88' : '#C9E59E';
+    ctx.fillRect(x * cs, y * cs, cs, cs);
+  }
+  B.rivers.forEach(drawRiver);
+  const riverY = new Set(B.rivers.map(v => v.y));
+  // time 개울: 흐르기 0.5초 전부터 배가 살짝 흔들림
+  const rock = B.st.flow === 'time' && riverT < 0.5 && state === 'play' ? Math.round(Math.sin(nowT * 40) * cs * 0.04) : 0;
+  const inPath = new Set(path.map(p => p[1] * B.C + p[0]));
+  const eatenSet = new Set();
+  if (anim) anim.cells.forEach((c, i) => { if (anim.d >= anim.cum[i]) eatenSet.add(c[1] * B.C + c[0]); });
+  // 잇는 중 표시: 샘 옆을 지나면 샘이 반짝, 새싹 옆까지 지나면 새싹도 반짝
+  // 비눗방울 옆을 지나면 비눗방울이 반짝, 줄 끝에 반투명 비눗방울 (맨 위 줄에 닿으면 대신 하늘이 반짝)
+  const hot = new Set();
+  let ghost = null;
+  skyGlow = false;
+  if (path.length) {
+    let springOn = false;
+    for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) {
+      const a = B.grid[y][x];
+      if (a && a.k === 'spring' && path.some(p => near8(p, [x, y]))) { springOn = true; hot.add(y * B.C + x); }
+    }
+    if (springOn) B.sprouts.forEach(s => { if (s.g < 2 && path.some(p => near8(p, [s.x, s.y]))) hot.add(s.y * B.C + s.x); });
+    const rd = bubbleRide(B, path);
+    if (rd) {
+      hot.add(rd.from[1] * B.C + rd.from[0]);
+      if (rd.fly >= 0) skyGlow = true; else ghost = rd.to;
+    }
+  }
+  hot.forEach(i => drawGlow(i % B.C, Math.floor(i / B.C)));
+  // 고정 칸 먼저, 과일은 그 위로 (떨어지는 과일이 고정 칸을 지나가는 모습). 비눗방울은 과일 위에
+  for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) {
+    const a = B.grid[y][x];
+    if (!isFixed(a) || a.k === 'bubble') continue;
+    drawSprite(tileArt(a).img, (x + 0.5) * cs, (y + 0.5) * cs, a.k === 'rock' ? 0.96 : 0.9);
+  }
+  if (water) water.lines.forEach(l => drawWater(l, Math.min(1, water.t / WATER_DUR)));
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+  for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) {
+    const a = B.grid[y][x];
+    if (!a || a.k !== 'f' || eatenSet.has(y * B.C + x)) continue;
+    // 개울 줄 과일은 나뭇잎 배에 타고 있음
+    const onRiver = riverY.has(y), sx = onRiver ? rock : 0;
+    if (onRiver) drawSprite(ART.boat.img, (a.vx + 0.5) * cs + sx, (y + 0.5) * cs, 0.96);
+    const frac = (inPath.has(y * B.C + x) ? 0.92 : onRiver ? 0.74 : 0.84) * (a.pop > 0 ? 1 - a.pop / 0.3 * 0.7 : 1);
+    drawSprite(FRUITS[a.c].img, (a.vx + 0.5) * cs + sx, (a.vy + 0.5) * cs - (onRiver ? cs * 0.1 : 0), frac);
+  }
+  B.rivers.forEach(drawArrows);
+  ctx.restore();
+  const rideNow = anim && anim.ride;
+  for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) {
+    const a = B.grid[y][x];
+    if (!a || a.k !== 'bubble' || (rideNow && rideNow.from[0] === x && rideNow.from[1] === y)) continue;
+    drawBubbleAt((x + 0.5) * cs, (y + 0.5) * cs + bob(x, y), 0.95);
+  }
+
+  if (path.length) {
+    const bw = Math.max(2, snap(cs * 0.07));
+    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = bw;
+    path.forEach(p => ctx.strokeRect(snap(p[0] * cs + bw * 1.5), snap(p[1] * cs + bw * 1.5), snap(cs - bw * 3), snap(cs - bw * 3)));
+    if (path.length > 1) {
+      ctx.lineCap = 'square'; ctx.lineJoin = 'miter'; ctx.miterLimit = 4;
+      ctx.beginPath();
+      path.forEach((p, i) => { const q = ctr(p); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); });
+      ctx.strokeStyle = '#3B2418'; ctx.lineWidth = cs * 0.22; ctx.stroke();
+      ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = cs * 0.22 - bw * 2; ctx.stroke();
+    }
+    if (ghost) drawBubbleAt((ghost[0] + 0.5) * cs, (ghost[1] + 0.5) * cs, 0.45);
+    const l = ctr(path[path.length - 1]);
+    const fs = Math.floor(cs * 0.36), tp = pxClamp(path.length, l[0] + cs * 0.34, l[1] - cs * 0.34, fs);
+    pxText(path.length, tp[0], tp[1], fs, '#FFFFFF');
+  }
+  if (anim) {
+    const segs = Math.min(3 + anim.cells.length, 12), seg = [];
+    for (let k = 0; k < segs; k++) seg.push(pointAt(anim, anim.d - k * cs * 0.22));
+    drawWorm(seg);
+    // 애벌레 뒤를 따라가는 비눗방울
+    if (rideNow && !rideNow.flown) { const p = pointAt(rideNow.line, rideD(anim)); drawBubbleAt(p[0], p[1] + bob(0, 0), 0.95); }
+  }
+  // 하늘로 날아가는 비눗방울: 위로 올라가며 사라짐
+  flyers.forEach(f => drawBubbleAt(f.x + Math.sin(f.t * 12) * cs * 0.08, f.y - f.t * cs * 2.5, Math.max(0, 1 - f.t / 0.9)));
+  popups.forEach(p => {
+    ctx.globalAlpha = Math.max(0, Math.min(1, p.t * 1.5));
+    pxText(p.text, p.x, p.y - (1 - p.t) * cs, Math.floor(cs * 0.45), p.color);
+    ctx.globalAlpha = 1;
+  });
+  drawSky();
+}
+
+function stepItem(a, d) {
+  while (a.q.length && d > 0) {
+    const [tx, ty] = a.q[0], dx = tx - a.vx, dy = ty - a.vy, L = Math.hypot(dx, dy);
+    if (L <= d) { a.vx = tx; a.vy = ty; a.q.shift(); d -= L; } else { a.vx += dx / L * d; a.vy += dy / L * d; d = 0; }
+  }
+}
+
+function loop(now, manual) {
+  const dt = Math.max(0, Math.min(0.05, (now - lastT) / 1000 || 0));
+  lastT = now; nowT = now / 1000;
+  if (B) for (let y = 0; y < B.R; y++) for (let x = 0; x < B.C; x++) {
+    const a = B.grid[y][x];
+    if (!a) continue;
+    if (a.q.length) { stepItem(a, (a.spd || 14) * dt); if (!a.q.length) delete a.spd; }
+    if (a.pop > 0) a.pop = Math.max(0, a.pop - dt);
+  }
+  if (state === 'play') {
+    if (anim) {
+      anim.d += cs * 12 * dt;
+      while (anim.eaten < anim.cells.length && anim.d >= anim.cum[anim.eaten]) SFX.nom(anim.eaten++);
+      // 비눗방울이 맨 위 줄 칸에 닿는 순간 하늘로
+      const rd = anim.ride;
+      if (rd && !rd.flown && rd.flyAt >= 0 && rideD(anim) >= rd.line.cum[rd.flyAt]) {
+        rd.flown = true;
+        const p = rd.line.pts[rd.flyAt];
+        flyers.push({ x: p[0], y: p[1], t: 0 });
+        popups.push({ x: p[0], y: p[1] + cs * 0.4, text: '날아가요!', t: 1.2, color: '#8FD0F5' });
+        SFX.fly();
+      }
+      if (anim.d >= Math.max(anim.cum[anim.cum.length - 1] + cs * 0.4, rd && !rd.flown ? rd.end : 0)) finishEat();
+    } else if (water) {
+      water.t += dt;
+      if (water.t >= WATER_DUR + 0.15) { const ev = water.ev; water = null; afterEat(ev); }
+    } else if (post) {
+      if (settledAll(true)) { post = false; doFlow(); endTurn(); }
+    } else if (ending && settledAll()) {
+      ending.t -= dt;
+      if (ending.t <= 0) showResult(ending.win);
+    }
+  }
+  if (state === 'play' && B && B.st.flow === 'time' && !dragging && !anim && !water && !ending) {
+    riverT = Math.max(0, riverT - dt);
+    if (riverT <= 0 && settledAll(true)) { doFlow(); riverT = B.st.sec; }
+  }
+  flyers.forEach(f => f.t += dt);
+  flyers = flyers.filter(f => f.t < 0.9);
+  if (state === 'play' || state === 'over') {
+    popups.forEach(p => p.t -= dt * 0.9);
+    popups = popups.filter(p => p.t > 0);
+  }
+  if (B && state !== 'select') {
+    $('moves').textContent = B.moves;
+    $('moves').classList.toggle('low', B.moves <= 3);
+    showGoals();
+    draw();
+  }
+  if (!manual) requestAnimationFrame(loop);
+}
+
+// TEST: 주소 끝에 #t=2-3 이면 아이디어 2의 3판 바로 시작, &bot 이면 자동으로 먹기 (화면 확인용)
+function testHook() {
+  const h = location.hash, m = h.match(/t=(\d)-(\d)/);
+  if (!m || !IDEAS[+m[1] - 1] || +m[2] < 1 || +m[2] > IDEAS[+m[1] - 1].stages.length) return false;
+  window.__t = { B: () => B, cs: () => cs, groups, bubbleRide, near8, st: () => ({ state, post, anim: !!anim, water: !!water, ending, dragging }) }; // TEST: 화면 확인 스크립트용
+  window.addEventListener('error', e => { document.body.dataset.err = (document.body.dataset.err || '') + e.message + ' @' + e.lineno + ';'; });
+  startStage(+m[1] - 1, +m[2]);
+  $('introOv').classList.add('hide'); state = 'play';
+  if (/bot/.test(h)) {
+    setInterval(() => loop(performance.now(), true), 16);
+    setInterval(() => {
+      if (!canInput()) return;
+      const g = groups(B)[0]; if (!g) return;
+      const p = [g[0]];
+      while (p.length < 3) { const l = p[p.length - 1], c = g.find(c2 => !p.some(q => q[0] === c2[0] && q[1] === c2[1]) && near8(c2, l)); if (!c) break; p.push(c); }
+      if (p.length < 3) return;
+      path = p; startEat(); path = [];
+      document.body.dataset.turns = (+document.body.dataset.turns || 0) + 1;
+      document.body.dataset.info = 'moves ' + B.moves + ' state ' + state + ' ' + B.st.goals.map(g2 => goalProg(B, g2).join('/')).join(' ');
+    }, 150);
+  }
+  return true;
+}
+
+resize();
+showSound();
+if (!testHook()) goSelect();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(resize);
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

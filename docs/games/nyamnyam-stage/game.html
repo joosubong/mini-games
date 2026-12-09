@@ -123,6 +123,7 @@ canvas#cv{touch-action:none;display:block}
     <button type="button" role="tab" data-tab="normal">스테이지</button>
     <button type="button" role="tab" data-tab="speed">스피드</button>
     <button type="button" role="tab" data-tab="speedx">스피드 전용</button>
+    <button type="button" id="ideasBtn">아이디어들</button>
   </div>
   <div id="chapList"></div>
   <div id="selFoot">
@@ -926,13 +927,15 @@ $('listBtn').addEventListener('click', goSelect);
 // 탭: normal 스테이지, speed 스피드, speedx 스피드 전용
 let tab = lsGet('tab', 'normal');
 if (!LISTS[tab]) tab = 'normal';
-document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => {
+// 아이디어들: 테스트용 아이디어 판 페이지로 이동
+$('ideasBtn').addEventListener('click', () => { SFX.click(); location.href = 'ideas.html'; });
+document.querySelectorAll('#tabs button[data-tab]').forEach(b => b.addEventListener('click', () => {
   SFX.click(); tab = b.dataset.tab; lsSet('tab', tab); renderSelect();
   const cur = $('chapList').querySelector('.cur');
   if (cur) cur.scrollIntoView({ block: 'center' }); else $('select').scrollTop = 0;
 }));
 function renderSelect() {
-  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
+  document.querySelectorAll('#tabs button[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab));
   const box = $('chapList');
   box.innerHTML = '';
   const all = LISTS[tab], sv = starsOf[tab], spd = tab !== 'normal';
