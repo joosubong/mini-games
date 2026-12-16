@@ -6,6 +6,7 @@
 - 빌드가 만드는 분류 페이지: `category/<key>/` (진행 중, 실험 중, 접은 아이디어 순으로 묶음). 메인은 분류 카드 한 줄에 두 개 (홀수면 마지막 카드 가운데)
 - `games/<slug>/game.html`: 게임 원본. 같은 폴더의 다른 파일(폰트, 라이선스 등, `.md` 제외)도 빌드가 그대로 복사
 - 빌드가 만드는 게임 페이지: `games/<slug>/` 소개 페이지 (게임하기, 하는 법 버튼, 랭킹, 만든 이야기, 광고 자리), `games/<slug>/play.html` 게임하기 페이지 (게임만 화면 가득, 구석에 나가기 버튼). 모두 build.js 템플릿에서 고친다
+- `tools/<slug>/index.html`: 편집 유틸 원본. `config.json` 의 `tools`(`[{ slug, name, summary }]`)에 적으면 메인 아래쪽 `toolsTitle` 칸에 카드가 나온다. 그림은 build.js 의 `TOOL_ICON`. 빌드가 나가기 버튼을 붙여 `docs/tools/<slug>/` 로 만든다
 - `pages/about.html`, `pages/privacy.html`, `pages/terms.html`: 본문만 적는 원본. `<!-- if:ads -->`, `<!-- if:analytics -->` ... `<!-- endif -->` 는 설정이 켜졌을 때만 남음. `<!-- mail -->` 자리에 문의 메일 링크가 들어감
 - `build.js`: Node 기본 모듈만 사용. 외부 패키지 추가 금지
 - `docs/`: 빌드 결과. 손으로 고치지 말고 `node build.js` 로 다시 만든 뒤 커밋

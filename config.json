@@ -14,5 +14,10 @@
     { "key": "post-office", "name": "우체국 손맛" },
     { "key": "tetrispang", "name": "테트리스팡" },
     { "key": "parrot-poop", "name": "앵무새 똥 치우기" }
+  ],
+  "toolsTitle": "간단한 편집 유틸",
+  "tools": [
+    { "slug": "csv-editor", "name": "CSV 편집기", "summary": "표 파일 고치기" },
+    { "slug": "sound-cutter", "name": "소리 자르개", "summary": "소리 파일 자르기" }
   ]
 }

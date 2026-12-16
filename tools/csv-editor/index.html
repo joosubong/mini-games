@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSV 편집기</title>
+<style>
+:root{--bg:#fdf3e1;--ink:#4a3423;--muted:#8a7060;--line:#e8d6b8;--card:#fff;--accent:#5c8f3a;--warn:#e8573f;--hi:#fff2b3}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--line);padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+h1{font-size:18px;margin:0 10px 0 0}
+button{font:inherit;padding:7px 14px;border:2px solid var(--ink);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer}
+button.main{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+input[type=search]{font:inherit;padding:7px 10px;border:2px solid var(--line);border-radius:10px;width:220px;background:#fff}
+#info{color:var(--muted);font-size:13px;margin-left:auto}
+#drop{margin:40px auto;max-width:520px;border:3px dashed var(--line);border-radius:18px;padding:50px 20px;text-align:center;color:var(--muted);background:#fffaf0}
+#drop.over{border-color:var(--accent);background:#f2f8ea}
+.wrap{overflow:auto;padding:12px 14px 80px}
+table{border-collapse:collapse;background:var(--card);min-width:100%}
+th,td{border:1px solid var(--line);padding:0;vertical-align:top}
+th{background:#f6ead3;position:sticky;top:0;padding:6px 8px;text-align:left;font-size:13px}
+td.n{padding:6px;color:var(--muted);font-size:12px;text-align:right;width:44px;cursor:pointer;user-select:none}
+tr.sel td.n{background:var(--accent);color:#fff}
+textarea{display:block;width:100%;min-width:160px;border:0;resize:none;padding:6px 8px;font:inherit;background:transparent;color:inherit;overflow:hidden}
+textarea:focus{outline:2px solid var(--accent);background:#fbfff6}
+td.empty{background:#fff0ec}
+td.dup{background:#ffe1dc}
+td.chg{background:var(--hi)}
+.tip{color:var(--muted);font-size:13px;padding:0 14px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>CSV 편집기</h1>
+  <button id="open">파일 열기</button>
+  <button id="save" class="main" disabled>저장 (Ctrl+S)</button>
+  <button id="saveAs" disabled>다른 이름으로</button>
+  <button id="addRow" disabled>줄 추가</button>
+  <button id="delRow" disabled>줄 삭제</button>
+  <button id="undo" disabled>되돌리기</button>
+  <input type="search" id="q" placeholder="검색 (키, 내용)" disabled>
+  <span id="info"></span>
+</header>
+<p class="tip">노란 칸: 고친 곳 · 분홍 칸: 비어 있는 칸 · 진한 분홍: 겹치는 키(첫 열) · 왼쪽 번호를 누르면 줄 선택</p>
+<div id="drop">CSV 파일을 여기로 끌어다 놓거나 <b>파일 열기</b>를 눌러주세요.<br><small>크롬이나 엣지에서 열면 원래 파일에 바로 덮어쓸 수 있어요.</small></div>
+<div class="wrap" id="wrap" hidden><table id="t"></table></div>
+<div id="toast"></div>
+<input type="file" id="fi" accept=".csv,text/csv" hidden>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+let rows = [], orig = [], fileName = "strings.csv", handle = null, bom = false, eol = "\n", sel = -1, dirty = false;
+const hist = [];
+
+function parse(text){
+  const out=[]; let row=[], f="", q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){
+      if(c==='"'){ if(text[i+1]==='"'){f+='"';i++;} else q=false; }
+      else f+=c;
+    } else if(c==='"') q=true;
+    else if(c===','){ row.push(f); f=""; }
+    else if(c==='\r'){ /* skip, handled by \n */ }
+    else if(c==='\n'){ row.push(f); out.push(row); row=[]; f=""; }
+    else f+=c;
+  }
+  if(f!==""||row.length){ row.push(f); out.push(row); }
+  return out;
+}
+function cell(v){ return /[",\r\n]/.test(v) || /^\s|\s$/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
+function build(){
+  const w = Math.max(...rows.map(r=>r.length));
+  return (bom?"﻿":"") + rows.map(r=>{ const a=r.slice(); while(a.length<w)a.push(""); return a.map(cell).join(","); }).join(eol) + eol;
+}
+function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("on"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("on"),1600); }
+function setDirty(v){ dirty=v; $("info").textContent = fileName + (dirty?" (저장 안 됨)":"") + " · " + Math.max(0,rows.length-1) + "줄"; }
+function snapshot(){ hist.push(JSON.stringify(rows)); if(hist.length>100) hist.shift(); $("undo").disabled=false; }
+
+function load(text, name){
+  bom = text.charCodeAt(0)===0xFEFF; if(bom) text=text.slice(1);
+  eol = text.includes("\r\n") ? "\r\n" : "\n";
+  rows = parse(text); if(!rows.length) rows=[["key","ko","en"]];
+  orig = JSON.parse(JSON.stringify(rows));
+  fileName = name; hist.length=0; sel=-1;
+  $("drop").hidden=true; $("wrap").hidden=false;
+  ["save","saveAs","addRow","delRow","q"].forEach(i=>$(i).disabled=false); $("undo").disabled=true;
+  render(); setDirty(false);
+}
+
+function render(){
+  const t=$("t"), w=Math.max(...rows.map(r=>r.length)), q=$("q").value.trim().toLowerCase();
+  const keys={}; rows.forEach((r,i)=>{ if(i&&r[0]) keys[r[0]]=(keys[r[0]]||0)+1; });
+  let h="<thead><tr><th>#</th>";
+  for(let c=0;c<w;c++) h+="<th>"+esc(rows[0][c]||"")+"</th>";
+  h+="</tr></thead><tbody>";
+  for(let i=1;i<rows.length;i++){
+    const r=rows[i];
+    if(q && !r.join(" ").toLowerCase().includes(q)) continue;
+    h+='<tr data-i="'+i+'"'+(i===sel?' class="sel"':'')+'><td class="n">'+i+"</td>";
+    for(let c=0;c<w;c++){
+      const v=r[c]||"", o=(orig[i]&&orig[i][c])||"";
+      let cls = v==="" ? "empty" : "";
+      if(c===0 && v && keys[v]>1) cls="dup";
+      if(v!==o) cls+=" chg";
+      h+='<td class="'+cls+'"><textarea rows="1" data-c="'+c+'">'+esc(v)+"</textarea></td>";
+    }
+    h+="</tr>";
+  }
+  t.innerHTML=h+"</tbody>";
+  t.querySelectorAll("textarea").forEach(grow);
+}
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function grow(a){ a.style.height="auto"; a.style.height=a.scrollHeight+"px"; }
+
+$("t").addEventListener("focusin", e=>{ if(e.target.tagName==="TEXTAREA") e.target._before=e.target.value; });
+$("t").addEventListener("input", e=>{
+  const a=e.target; if(a.tagName!=="TEXTAREA") return;
+  const i=+a.closest("tr").dataset.i, c=+a.dataset.c;
+  if(!a._snap){ snapshot(); a._snap=true; }
+  while(rows[i].length<=c) rows[i].push("");
+  rows[i][c]=a.value; grow(a);
+  const o=(orig[i]&&orig[i][c])||"";
+  a.parentElement.classList.toggle("chg", a.value!==o);
+  a.parentElement.classList.toggle("empty", a.value==="");
+  setDirty(true);
+});
+$("t").addEventListener("focusout", e=>{ if(e.target.tagName==="TEXTAREA"){ e.target._snap=false; if(+e.target.dataset.c===0) render(); } });
+$("t").addEventListener("click", e=>{
+  const n=e.target.closest("td.n"); if(!n) return;
+  const i=+n.parentElement.dataset.i; sel = sel===i ? -1 : i; render();
+});
+
+$("addRow").onclick=()=>{
+  snapshot();
+  const w=Math.max(...rows.map(r=>r.length)), at = sel>0 ? sel+1 : rows.length;
+  rows.splice(at,0,Array(w).fill("")); orig.splice(at,0,Array(w).fill(""));
+  sel=at; $("q").value=""; render(); setDirty(true);
+  const first=document.querySelector('tr[data-i="'+at+'"] textarea'); if(first){ first.focus(); first.scrollIntoView({block:"center"}); }
+};
+$("delRow").onclick=()=>{
+  if(sel<1){ toast("왼쪽 번호를 눌러 지울 줄을 먼저 골라주세요"); return; }
+  snapshot(); rows.splice(sel,1); orig.splice(sel,1); sel=-1; render(); setDirty(true); toast("줄을 지웠어요 (되돌리기 가능)");
+};
+$("undo").onclick=()=>{
+  if(!hist.length) return;
+  const prev=JSON.parse(hist.pop());
+  // keep orig aligned by length
+  while(orig.length<prev.length) orig.push([]); while(orig.length>prev.length) orig.pop();
+  rows=prev; sel=-1; render(); setDirty(true); $("undo").disabled=!hist.length;
+};
+$("q").oninput=render;
+
+async function openFile(){
+  if(window.showOpenFilePicker){
+    try{
+      const [h]=await showOpenFilePicker({types:[{description:"CSV",accept:{"text/csv":[".csv"]}}]});
+      const f=await h.getFile(); handle=h; load(await f.text(), f.name); return;
+    }catch(e){ if(e.name==="AbortError") return; }
+  }
+  $("fi").click();
+}
+$("open").onclick=()=>{ if(dirty && !window.confirm("저장 안 한 내용이 있어요. 다른 파일을 열까요?")) return; openFile(); };
+$("fi").onchange=async e=>{ const f=e.target.files[0]; if(f){ handle=null; load(await f.text(), f.name); } e.target.value=""; };
+
+async function save(as){
+  const text=build();
+  if(!as && handle && handle.createWritable){
+    try{ const w=await handle.createWritable(); await w.write(text); await w.close(); done(); return; }catch(e){ toast("덮어쓰기 실패, 내려받기로 저장할게요"); }
+  }
+  if(window.showSaveFilePicker){
+    try{
+      const h=await showSaveFilePicker({suggestedName:fileName,types:[{description:"CSV",accept:{"text/csv":[".csv"]}}]});
+      const w=await h.createWritable(); await w.write(text); await w.close(); handle=h; fileName=h.name; done(); return;
+    }catch(e){ if(e.name==="AbortError") return; }
+  }
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type:"text/csv"})); a.download=fileName; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000); done();
+}
+function done(){ orig=JSON.parse(JSON.stringify(rows)); render(); setDirty(false); toast("저장했어요"); }
+$("save").onclick=()=>save(false);
+$("saveAs").onclick=()=>save(true);
+document.addEventListener("keydown", e=>{
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="s" && rows.length){ e.preventDefault(); save(false); }
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="z" && document.activeElement.tagName!=="TEXTAREA"){ e.preventDefault(); $("undo").click(); }
+});
+
+const d=$("drop");
+["dragenter","dragover"].forEach(k=>document.addEventListener(k,e=>{ e.preventDefault(); d.classList.add("over"); }));
+["dragleave","drop"].forEach(k=>document.addEventListener(k,e=>{ e.preventDefault(); d.classList.remove("over"); }));
+document.addEventListener("drop", async e=>{
+  const it=e.dataTransfer.items && e.dataTransfer.items[0];
+  if(it && it.getAsFileSystemHandle){ try{ const h=await it.getAsFileSystemHandle(); if(h && h.kind==="file"){ const f=await h.getFile(); handle=h; load(await f.text(), f.name); return; } }catch(_){} }
+  const f=e.dataTransfer.files[0]; if(f){ handle=null; load(await f.text(), f.name); }
+});
+window.addEventListener("beforeunload", e=>{ if(dirty){ e.preventDefault(); e.returnValue=""; } });
+}
+</script>
+</body>
+</html>

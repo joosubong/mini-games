@@ -23,6 +23,11 @@ const errors = [];
 for (const c of categories) {
   if (!c || !/^[a-z0-9-]+$/.test(c.key || '') || !c.name) errors.push('config.json categories: [{ key(영문 소문자, 숫자, -), name }] 목록');
 }
+const tools = config.tools || [];
+for (const t of tools) {
+  if (!t || !/^[a-z0-9-]+$/.test(t.slug || '') || !t.name || !t.summary) errors.push('config.json tools: [{ slug(영문 소문자, 숫자, -), name, summary }] 목록');
+  else if (!fs.existsSync(path.join(ROOT, 'tools', t.slug, 'index.html'))) errors.push(`config.json tools "${t.slug}": tools/${t.slug}/index.html 없음`);
+}
 const seen = new Set();
 for (const g of games) {
   const where = `games.json "${g.slug || g.title || '?'}"`;
@@ -93,6 +98,7 @@ a{color:inherit}
 h1{font-family:"Jua",sans-serif;font-size:34px;line-height:1.1;margin-bottom:8px}
 h2{font-family:"Jua",sans-serif;font-size:24px;line-height:1.2;margin:28px 0 8px}
 .lead{color:var(--sub);margin-bottom:24px}
+h2.tools{font-size:28px;margin:40px 0 14px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:14px}
 .grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .three a.sq{aspect-ratio:auto;min-height:150px}
@@ -271,6 +277,25 @@ const CAT_ICON = {
 <path d="M66 72 Q68 68 66 64 M76 70 Q78 66 76 62 M86 72 Q88 68 86 64" stroke="#b8a37a" stroke-width="2" fill="none" stroke-linecap="round"/>`,
 };
 const catIcon = key => CAT_ICON[key] ? `<svg viewBox="0 0 100 100" aria-hidden="true">${CAT_ICON[key]}</svg>` : '';
+// 편집 유틸 그림
+const TOOL_ICON = {
+  // 표 + 연필
+  'csv-editor': `<rect x="10" y="14" width="70" height="66" rx="9" fill="#fff" stroke="#4a3426" stroke-width="4"/>
+<path d="M12 34 V23 Q12 16 19 16 H71 Q78 16 78 23 V34 Z" fill="#7cc36a"/>
+<rect x="35" y="36" width="20" height="19" fill="#ffd166"/>
+<path d="M12 35 H78 M12 56 H78 M34 35 V78 M56 35 V78" stroke="#4a3426" stroke-width="3"/>
+<path d="M18 46 H28 M18 67 H28 M40 67 H50 M62 46 H72" stroke="#b3a593" stroke-width="4" stroke-linecap="round"/>
+<g transform="rotate(45 72 70)"><rect x="65" y="38" width="14" height="10" rx="4" fill="#ff9fb0"/><rect x="65" y="46" width="14" height="34" fill="#f5a623"/><rect x="65" y="46" width="5" height="34" fill="#ffd166"/><path d="M65 80 H79 L72 94 Z" fill="#f6dfb8"/><path d="M69.5 89 H74.5 L72 94 Z" fill="#4a3426"/></g>`,
+  // 소리 물결 + 가위
+  'sound-cutter': `<rect x="6" y="10" width="88" height="46" rx="10" fill="#4a3426"/>
+<rect x="50" y="10" width="26" height="46" fill="#ffb547" opacity=".35"/>
+<path d="M16 29 V37 M25 23 V43 M34 17 V49 M43 26 V40 M59 19 V47 M68 24 V42 M84 28 V38" stroke="#8fd18a" stroke-width="5" stroke-linecap="round"/>
+<path d="M50 6 V60" stroke="#ffb547" stroke-width="3" stroke-dasharray="5 4"/>
+<path d="M39 78 L59 36 M61 78 L41 36" stroke="#8b96a3" stroke-width="7" stroke-linecap="round"/>
+<circle cx="50" cy="56" r="3" fill="#4a3426"/>
+<circle cx="35" cy="84" r="9" fill="none" stroke="#e2553f" stroke-width="6"/><circle cx="65" cy="84" r="9" fill="none" stroke="#e2553f" stroke-width="6"/>`,
+};
+const toolPath = t => `tools/${t.slug}/`;
 const catPath = key => `category/${key}/`;
 const catOf = g => categories.find(c => c.key === g.category);
 
@@ -305,8 +330,36 @@ function buildIndex() {
   <div class="cats">
 ${cards.join('\n')}
   </div>
+${toolsHtml()}
 ${adSlot()}`;
   write('index.html', page({ title: config.siteName, desc: config.lead, canonical: siteUrl, base: '', body, home: false }));
+}
+
+// 메인 아래쪽: 편집 유틸 카드 (분류 카드와 같은 모양)
+function toolsHtml() {
+  if (!tools.length) return '';
+  return `  <h2 class="tools">${esc(config.toolsTitle || '편집 유틸')}</h2>
+  <div class="cats">
+${tools.map(t => `    <a class="card cat" href="${toolPath(t)}">
+      <span class="name">${esc(t.name)}</span>
+      ${TOOL_ICON[t.slug] ? `<svg viewBox="0 0 100 100" aria-hidden="true">${TOOL_ICON[t.slug]}</svg>` : ''}
+      <span class="cnt">${esc(t.summary)}</span>
+    </a>`).join('\n')}
+  </div>`;
+}
+
+// 도구 페이지: 원본에 설명, 대표 주소, 나가기 버튼, 통계만 더한다
+function buildTool(t) {
+  const src = fs.readFileSync(path.join(ROOT, 'tools', t.slug, 'index.html'), 'utf8');
+  const end = src.lastIndexOf('</body>');
+  const headEnd = src.indexOf('</head>');
+  if (headEnd < 0 || end < headEnd) throw new Error(`tools/${t.slug}/index.html 에 </head> 나 </body> 가 없음`);
+  const meta = `<meta name="description" content="${esc(t.name)}: ${esc(t.summary)}">
+<link rel="canonical" href="${esc(siteUrl + toolPath(t))}">
+<style>body{padding-bottom:56px}.site-exit{position:fixed;z-index:10;left:8px;bottom:8px;font:15px/1 system-ui,"Malgun Gothic",sans-serif;color:#fff;background:#8b6b4a;text-decoration:none;padding:10px 14px;border-radius:999px}.site-exit:focus-visible{outline:3px solid #e2553f;outline-offset:2px}</style>
+`;
+  write(`${toolPath(t)}index.html`, src.slice(0, headEnd) + meta + src.slice(headEnd, end) +
+    `<a class="site-exit" href="../../">나가기</a>\n${analytics()}\n` + src.slice(end));
 }
 
 // 분류 페이지: 진행 중, 실험 중, 접은 아이디어 순으로 묶음
@@ -474,6 +527,7 @@ function buildSeo() {
     { loc: siteUrl, lastmod: latest },
     ...categories.map(c => ({ loc: `${siteUrl}${catPath(c.key)}`, lastmod: games.filter(g => g.category === c.key).map(g => g.date).sort().pop() })),
     ...games.map(g => ({ loc: `${siteUrl}games/${g.slug}/`, lastmod: g.date })),
+    ...tools.map(t => ({ loc: `${siteUrl}${toolPath(t)}` })),
     { loc: `${siteUrl}about.html` },
     { loc: `${siteUrl}privacy.html` },
     { loc: `${siteUrl}terms.html` },
@@ -495,6 +549,7 @@ buildIndex();
 categories.forEach(buildCategory);
 games.forEach(buildGame);
 games.forEach(buildRedirect);
+tools.forEach(buildTool);
 buildPage('about.html', '소개');
 buildPage('privacy.html', '개인정보처리방침');
 buildPage('terms.html', '이용약관');
