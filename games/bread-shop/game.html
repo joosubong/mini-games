@@ -103,7 +103,7 @@ aside h2{margin:0 0 4px;font-size:22px}
 const COLS=4,ROWS=7.5;
 const items=[
   {id:"mixer",name:"반죽기 자리",kind:"주방",c:"#6f86e8",col:0,row:0,w:1,d:1,h:0.67,empty:true,desc:"아직 비어 있어요. 반죽기를 사면 여기에 놓이고, 반죽을 알아서 해줘요."},
-  {id:"deco",name:"장식",kind:"장식",c:"#d8cbb3",col:0,row:1,w:1,d:1.5,h:0.67,empty:true,desc:"창문 아래 장식 소품을 두는 자리."},
+  {id:"sink",name:"싱크대",kind:"주방",c:"#b9c7cf",col:0,row:1,w:1,d:1.5,h:0.67,desc:"진열장이 꽉 차서 남는 식빵을 버리는 곳. 알바생은 알아서 버리러 와요."},
   {id:"cup",name:"찬장",kind:"재료",c:"#a5793a",col:0,row:2.5,w:1,d:1,h:2.3,shelf:true,desc:"초코, 견과류 같은 재료를 담아두는 곳. 손반죽대 쪽 열린 면을 클릭하면 재료가 반죽에 추가돼요."},
   {id:"hand",name:"손반죽대",kind:"작업",c:"#f2b3b3",col:1,row:2.5,w:1,d:1,h:0.67,desc:"연타로 반죽하면 그 자리에서 보울에 담기고, 다시 연타하면 모양 잡아 빵틀에 담겨요."},
   {id:"bowl",name:"반죽대 2",kind:"작업",c:"#f2cf3a",col:2,row:2.5,w:1,d:1,h:0.67,desc:"두 번째 반죽대. 손반죽대랑 똑같이 반죽, 보울, 모양잡기, 빵틀까지 여기서 다 해요."},
@@ -195,7 +195,10 @@ items.forEach(it=>{
   }
 });
 const topOf=id=>{const it=byId[id].userData.item;return new THREE.Vector3(cx(it.col)+it.w/2,it.h,cz(it.row)+it.d/2);};
-const HAND=topOf("hand"),BOWL=topOf("bowl"),OVEN=topOf("oven");
+const HAND=topOf("hand"),BOWL=topOf("bowl"),OVEN=topOf("oven"),SINK=topOf("sink");
+// 싱크대 물받이, 수도꼭지
+[[.6,.02,.9,0,.01,0,0x6f828c],[.06,.34,.06,-.38,.17,0,0xe6edf0],[.26,.05,.06,-.28,.34,0,0xe6edf0]].forEach(([w,h,d,x,y,z,c])=>{
+  const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));b.position.set(SINK.x+x,SINK.y+y,SINK.z+z);scene.add(b);});
 
 function cat(color){
   const g=new THREE.Group(),M=new THREE.MeshLambertMaterial({color});
@@ -210,7 +213,7 @@ const chara=cat(0xf0a85a);
 {const ap=new THREE.Mesh(new THREE.BoxGeometry(.24,.22,.02),new THREE.MeshLambertMaterial({color:0xffffff}));ap.position.set(0,.2,-.19);chara.add(ap);}
 chara.scale.setScalar(BIG);
 const V=(x,z)=>new THREE.Vector3(x,0,z);
-const HOME=V(HAND.x,-1.7),OVENP=V(OVEN.x,-2.2),CASH=V(1.0,0.35);
+const HOME=V(HAND.x,-1.7),OVENP=V(OVEN.x,-2.2),CASH=V(1.0,0.35),SINKP=V(-.7,SINK.z);
 chara.position.copy(HOME);chara.rotation.y=Math.PI;
 chara.traverse(o=>{if(o.isMesh){o.userData.tid="cat";pick.push(o);}});
 scene.add(chara);
@@ -293,11 +296,11 @@ function buyMachine(id){
   const pr=MACH[id].price;if(own[id]||money<pr)return;money-=pr;own[id]=true;setMachLook(id,true);
   counts();float("-"+pr+" 코인",at(topOf(id),0,.9));float(MACH[id].name+" 들어왔다!",at(topOf(id),0,.5));
 }
-const promo={left:0,next:0};
+const promo={left:0,next:0,want:false};let updKey="";
 const promoCost=()=>Math.round(price()/2);
 function upd(){
-  {const b=$("ub-promo"),c=promoCost();b.textContent=alba.state==="off"?"알바 필요":alba.state==="promo"||alba.state==="toPromo"?"시식회 중":c+" 코인";
-    b.disabled=alba.state!=="wait"||money<c||closing||dayDone;}
+  {const b=$("ub-promo"),c=promoCost();b.textContent=alba.state==="off"?"알바 필요":alba.state==="promo"||alba.state==="toPromo"?"시식회 중":promo.want?"예약됨":c+" 코인";
+    b.disabled=["off","promo","toPromo"].includes(alba.state)||promo.want||money<c||closing||dayDone;}
   {const b=$("ub-alba"),hired=alba.state!=="off";
     if(!hired){$("mt-alba").textContent="알바생 고용";$("mi-alba").textContent="다 구운 빵을 진열장에 옮겨줘요 (느려요)";b.textContent=ALBA_PRICE+" 코인";b.disabled=money<ALBA_PRICE;}
     else if(!alba.cash){$("mt-alba").textContent="알바생 업그레이드";$("mi-alba").textContent="계산대에서 계산도 해줘요";b.textContent=ALBA_PRICE*2+" 코인";b.disabled=money<ALBA_PRICE*2;}
@@ -443,6 +446,10 @@ function putOn(arr2,id){
     move(b,at(top,0,0,(n-1)*0.3),400,()=>{float("+1",at(top,0,.5));baked++;counts();});
   }
 }
+function dump(arr){
+  const n=arr.length;arr.splice(0).forEach(o=>move(o,at(SINK,0,.05),400,()=>scene.remove(o)));
+  if(n)float("식빵 "+n+"개 버렸어요",at(SINK,0,.7));
+}
 function playerShelve(id){
   goTo(V(-0.65,topOf(id).z),Math.PI/2,"식빵 들고 진열장으로 가는 중...","shelf",()=>{
     putOn(held,id);
@@ -463,7 +470,10 @@ function albaCarry(i){const r=alba.g.rotation.y,p=alba.g.position;return new THR
 const PROMO_SPOT=V(2.7,4.4),OUT_PATH=[V(1.5,-1.7),V(1.5,.2),V(1.85,.2),V(1.85,3.6),V(1.5,4.2)];
 function albaBubble(text){if(alba.bubT===text)return;alba.bubT=text;if(alba.bub){alba.g.remove(alba.bub);alba.bub=null;}if(text){alba.bub=label(text,0,1.05,0,alba.g);alba.bub.scale.set(.9,.25,1);}}
 function startPromo(){
-  const c=promoCost();if(alba.state!=="wait"||money<c||closing||dayDone)return;
+  const c=promoCost();if(["off","promo","toPromo"].includes(alba.state)||money<c||closing||dayDone)return;
+  // 알바생이 일하는 중이면 예약해두고, 하던 일이 끝나면 시작 (돈은 시작할 때 냄)
+  if(alba.state!=="wait"){promo.want=true;float("하던 일 끝나면 시식회!",at(alba.g.position,0,1.4));return;}
+  promo.want=false;
   money-=c;counts();float("-"+c+" 코인",at(ALBA_HOME,0,1.5));float("시식회 준비!",at(ALBA_HOME,0,1.1));
   alba.state="toPromo";alba.walk={pts:[...OUT_PATH,PROMO_SPOT].map(v=>v.clone()),face:Math.PI,done:()=>{
     alba.state="promo";promo.left=10;promo.next=performance.now()+600;albaBubble("시식 10/10");float("시식회 시작!",at(PROMO_SPOT,0,1.3));}};
@@ -475,6 +485,7 @@ function endPromo(){
 }
 function albaTick(dt,t){
   if(alba.state==="off")return;
+  if(promo.want&&(closing||dayDone||money<promoCost())){promo.want=false;float("시식회 예약 취소",at(alba.g.position,0,1.4));}
   if(alba.walk&&stepTo(alba.g,alba.walk.pts,dt,ALBA_BASE*upMul("speed"),t)){alba.g.rotation.y=alba.walk.face;const f=alba.walk.done;alba.walk=null;f&&f();}
   if(!alba.walk&&!paused&&alba.state==="promo"){
     if(closing||dayDone)endPromo();
@@ -485,7 +496,9 @@ function albaTick(dt,t){
     }
   }
   if(!alba.walk&&!paused){
-    if(alba.state==="wait"&&slots.some(x=>x.done)){
+    if(alba.state==="wait"&&promo.want)startPromo();
+    else if(alba.state==="cash"&&promo.want){alba.idle=0;alba.state="back";albaGo(ALBA_HOME,Math.PI,()=>alba.state="wait");}
+    else if(alba.state==="wait"&&slots.some(x=>x.done)){
       alba.state="toOven";
       albaGo(V(OVEN.x+.4,-2.2),0,()=>{const got=pullDone();
         if(!got.length){alba.state="back";albaGo(ALBA_HOME,Math.PI,()=>alba.state="wait");return;}
@@ -505,6 +518,8 @@ function albaTick(dt,t){
       const id=freeShelf();
       if(id){alba.state="toShelf";albaGo(V(-0.4,topOf(id).z),Math.PI/2,()=>{putOn(alba.held,id);
         if(alba.held.length)alba.state="holding";else{alba.state="back";albaGo(ALBA_HOME,Math.PI,()=>alba.state="wait");}});}
+      else{alba.state="toSink";float("진열장이 꽉 찼네... 버리자",at(alba.g.position,0,1.4));
+        albaGo(SINKP,Math.PI/2,()=>{dump(alba.held);alba.state="back";albaGo(ALBA_HOME,Math.PI,()=>alba.state="wait");});}
     }
   }
   alba.held.forEach((o,i)=>{if(!moving(o))o.position.copy(albaCarry(i));});
@@ -512,6 +527,11 @@ function albaTick(dt,t){
 function act(tid,obj){
   if(walk){if(tid==="oven"&&ovenOn&&slots.some(x=>!x.done))boost();else if(tid==="mixer"&&mixJob&&!mixJob.done)mixBoost();else if(tid==="mixer"&&own.mixer&&!mixJob)startMix();else if(tid==="shaper"&&SHP.s==="run")shapeBoost();else nope();return;}
   if(tid==="counter")return counter();
+  if(tid==="sink"){
+    if(!held.length){float("남는 식빵을 버리는 곳이에요",at(SINK,0,.6));return;}
+    if(freeShelf()){float("아직 진열장에 자리가 있어요",at(SINK,0,.6));return;}
+    return goTo(SINKP,Math.PI/2,"남는 식빵 버리러 가는 중...","sink",()=>dump(held));
+  }
   if(tid==="shaper"){
     if(!own.shaper){float(MACH.shaper.price+" 코인으로 성형기를 살 수 있어요",at(topOf("shaper"),0,.6));return;}
     if(SHP.s==="run")return shapeBoost();
@@ -638,7 +658,7 @@ function targets(){
   if(own.mixer&&!mixJob)out.push(byId.mixer);
   if(own.shaper&&((SHP.s==="idle"&&STN.some(S=>S.s==="bowl"))))out.push(byId.shaper);
   if(slots.some(x=>x.done))out.push(byId.oven);
-  if(held.length)["show1","show2","show3","show4"].forEach(i=>out.push(byId[i]));
+  if(held.length)(freeShelf()?["show1","show2","show3","show4"]:["sink"]).forEach(i=>out.push(byId[i]));
   const q=queue()[0];if(q&&q.mode==="wait"&&loc!=="counter")out.push(byId.counter);
   return out;
 }
@@ -652,10 +672,10 @@ function reset(){
   Object.values(shelves).forEach(a=>{a.forEach(o=>scene.remove(o));a.length=0;});
   custs.forEach(c=>{scene.remove(c.g);if(c.loaf)scene.remove(c.loaf);});custs.length=0;Object.keys(res).forEach(i=>res[i]=0);
   baked=0;money=100;Object.values(ups).forEach(u=>u.lv=0);if(mixJob){drop(mixJob.D);mixJob=null;}paused=true;$("intro").style.display="grid";
-  promo.left=0;alba.bub=null;alba.bubT=null;
+  promo.left=0;promo.want=false;alba.bub=null;alba.bubT=null;
   if(alba.g){scene.remove(alba.g);alba.held.forEach(o=>scene.remove(o));alba.held.length=0;alba.g=null;alba.walk=null;alba.state="off";alba.cash=false;}
   Object.keys(own).forEach(id=>{if(own[id]){own[id]=false;setMachLook(id,false);}});open=false;walk=null;carry=[];loc="home";chara.position.copy(HOME);chara.rotation.y=Math.PI;
-  tw.length=0;counts();$("lock").textContent=LOCK_MSG;bar(0);
+  tw.forEach(w=>scene.remove(w.o));tw.length=0;counts();$("lock").textContent=LOCK_MSG;bar(0);
   day=1;gmin=DAY_START;closing=false;dayDone=false;daySold=0;dayMoney=0;$("dayEnd").style.display="none";
 }
 $("reset").onclick=reset;
@@ -712,6 +732,7 @@ function loop(t){
   [...STN.map(S=>S.D),SHP.s==="pan"?SHP.D:null].forEach(D=>{if(D&&D.userData.base){const s=sq(D),b=D.userData.base;D.scale.set(b.x*(1+s*.25),b.y*(1-s*.35),b.z*(1+s*.25));}});
   {const s=sq(chara);chara.scale.set(BIG*(1+s*.08),BIG*(1-s*.12),BIG*(1+s*.08));}
   albaTick(dt,t);
+  {const key=[alba.state,promo.want,closing,dayDone].join();if(key!==updKey){updKey=key;upd();}}
   if(loc==="counter"&&!walk&&!paused&&t>ownNext){const q=queue()[0];if(q&&q.mode==="wait"){serve();ownNext=t+OWNER_SERVE;}}
   if(walk&&stepTo(chara,walk.pts,dt,SPEED_BASE*upMul("speed"),t)){chara.rotation.y=walk.face;const f=walk.done;walk=null;f&&f();}
   if(!closing&&!dayDone&&!paused){gmin+=dt*MIN_PER_SEC;if(gmin>=DAY_END){gmin=DAY_END;endDay();}}
@@ -730,7 +751,7 @@ function loop(t){
     else if(c.mode==="think"&&t>c.until)take(c);
     if(c.loaf&&!tw.some(w=>w.o===c.loaf))c.loaf.position.copy(custCarry(c));}
   {const room=!ovenOn&&slots.length<ovenMax(),here=STN.find(S=>S.loc===loc),pans=STN.some(S=>S.s==="pan")||SHP.s==="pan";
-    const txt=walk?walk.msg:held.length?"식빵 "+held.length+"개를 들었어요. 진열장을 눌러 올려요":slots.some(x=>x.done)?"오븐에 식빵이 다 됐어요! 오븐을 눌러 꺼내요"
+    const txt=walk?walk.msg:held.length?"식빵 "+held.length+"개를 들었어요. "+(freeShelf()?"진열장을 눌러 올려요":"진열장이 꽉 찼으니 싱크대를 눌러 버려요"):slots.some(x=>x.done)?"오븐에 식빵이 다 됐어요! 오븐을 눌러 꺼내요"
     :here&&here.s==="knead"?"연타해서 반죽해요 ("+here.k+"/"+NEED_KNEAD+")":here&&here.s==="shape"?"연타해서 모양을 잡아요 ("+here.k+"/"+NEED_SHAPE+")"
     :STN.some(S=>S.s==="pan")&&room&&!ovenOn?"빵틀을 누르면 오븐으로 가져가요":pans&&!ovenOn&&!room?"오븐이 꽉 찼어요. 두 번 눌러 굽거나 기다려요":pans&&ovenOn?"오븐이 굽는 중이에요. 다 구워지면 꺼내고 넣어요"
     :STN.some(S=>S.s==="bowl")?"보울 반죽을 눌러 모양을 잡아요"+(own.shaper&&SHP.s==="idle"?" (성형기도 가능)":"")
