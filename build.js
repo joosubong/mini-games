@@ -275,6 +275,12 @@ const CAT_ICON = {
 <ellipse cx="76" cy="90" rx="13" ry="5" fill="#e8e2d0"/><ellipse cx="76" cy="86" rx="9" ry="4.5" fill="#fbfbf5"/><ellipse cx="76" cy="82" rx="5" ry="3.5" fill="#fbfbf5"/>
 <circle cx="77" cy="80" r="1.6" fill="#7a6a50"/>
 <path d="M66 72 Q68 68 66 64 M76 70 Q78 66 76 62 M86 72 Q88 68 86 64" stroke="#b8a37a" stroke-width="2" fill="none" stroke-linecap="round"/>`,
+  // 식빵 한 덩이 + 김
+  'bread-shop': `<path d="M34 24 Q30 18 34 12 M50 22 Q46 16 50 10 M66 24 Q62 18 66 12" stroke="#b8a37a" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M20 58 Q8 54 10 44 Q13 32 30 32 H70 Q87 32 90 44 Q92 54 80 58 V84 Q80 90 74 90 H26 Q20 90 20 84 Z" fill="#c98a3c"/>
+<path d="M27 54 Q17 51 18 45 Q20 39 31 39 H69 Q80 39 82 45 Q83 51 73 54 V80 Q73 83 70 83 H30 Q27 83 27 80 Z" fill="#f6dfb8"/>
+<circle cx="41" cy="60" r="3" fill="#4a3426"/><circle cx="59" cy="60" r="3" fill="#4a3426"/>
+<path d="M44 67 Q47 71 50 67 Q53 71 56 67" stroke="#4a3426" stroke-width="2.5" fill="none" stroke-linecap="round"/>`,
 };
 const catIcon = key => CAT_ICON[key] ? `<svg viewBox="0 0 100 100" aria-hidden="true">${CAT_ICON[key]}</svg>` : '';
 // 편집 유틸 그림
