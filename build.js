@@ -281,6 +281,17 @@ const CAT_ICON = {
 <path d="M27 54 Q17 51 18 45 Q20 39 31 39 H69 Q80 39 82 45 Q83 51 73 54 V80 Q73 83 70 83 H30 Q27 83 27 80 Z" fill="#f6dfb8"/>
 <circle cx="41" cy="60" r="3" fill="#4a3426"/><circle cx="59" cy="60" r="3" fill="#4a3426"/>
 <path d="M44 67 Q47 71 50 67 Q53 71 56 67" stroke="#4a3426" stroke-width="2.5" fill="none" stroke-linecap="round"/>`,
+  // 벼랑 끝에서 알통 자랑하는 새싹
+  'cliff-sprout': `<path d="M34 70 H94 V96 H50 Q48 84 40 80 Q34 77 34 70 Z" fill="#b07a4a"/>
+<path d="M32 66 H94 V75 H38 Q32 75 32 66 Z" fill="#7cc36a"/>
+<path d="M54 68 V44" stroke="#4fa33a" stroke-width="8" stroke-linecap="round"/>
+<path d="M54 56 Q40 62 34 52 L32 40 M54 56 Q68 62 74 52 L76 40" stroke="#5db04a" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="40" cy="52" r="6" fill="#5db04a"/><circle cx="68" cy="52" r="6" fill="#5db04a"/>
+<ellipse cx="44" cy="13" rx="10" ry="5" fill="#4fa33a" transform="rotate(25 44 13)"/><ellipse cx="64" cy="13" rx="10" ry="5" fill="#4fa33a" transform="rotate(-25 64 13)"/>
+<circle cx="54" cy="31" r="15" fill="#8fd18a"/>
+<circle cx="49" cy="30" r="2.4" fill="#2a2018"/><circle cx="59" cy="30" r="2.4" fill="#2a2018"/>
+<path d="M49 37 Q54 41 59 37" stroke="#2a2018" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+<path d="M8 28 H22 M4 42 H20 M10 56 H24" stroke="#7cc3ee" stroke-width="4" stroke-linecap="round"/>`,
 };
 const catIcon = key => CAT_ICON[key] ? `<svg viewBox="0 0 100 100" aria-hidden="true">${CAT_ICON[key]}</svg>` : '';
 // 편집 유틸 그림
