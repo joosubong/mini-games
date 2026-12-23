@@ -74,6 +74,14 @@ a.cat{grid-column:span 2;aspect-ratio:1;display:flex;flex-direction:column;align
 @media (max-width:480px){.cat .name{font-size:19px}a.cat{padding:10px;gap:4px}.cnt{font-size:12px}}
 @media (max-width:480px){.sq .name{font-size:17px}.sub{font-size:12px}a.sq{padding:12px}.tag{font-size:12px;padding:2px 8px}}
 @media (prefers-reduced-motion:reduce){a.card{transition:none}}
+@media (min-width:701px){
+main{max-width:1260px}
+.cats{grid-template-columns:repeat(8,minmax(0,1fr))}
+.cats a.cat:last-child:nth-child(odd){grid-column:span 2}
+.cats a.cat:last-child:nth-child(4n+1){grid-column:4/span 2}
+.cats a.cat:nth-last-child(2):nth-child(4n+1){grid-column:3/span 2}
+.cats a.cat:nth-last-child(3):nth-child(4n+1){grid-column:2/span 2}
+}
 </style>
 </head>
 <body>
@@ -160,6 +168,13 @@ a.cat{grid-column:span 2;aspect-ratio:1;display:flex;flex-direction:column;align
 <circle cx="49" cy="30" r="2.4" fill="#2a2018"/><circle cx="59" cy="30" r="2.4" fill="#2a2018"/>
 <path d="M49 37 Q54 41 59 37" stroke="#2a2018" stroke-width="2.2" fill="none" stroke-linecap="round"/>
 <path d="M8 28 H22 M4 42 H20 M10 56 H24" stroke="#7cc3ee" stroke-width="4" stroke-linecap="round"/></svg>
+      <span class="cnt">1개</span>
+    </a>
+    <a class="card cat" href="category/cell-ball/">
+      <span class="name">세포 볼</span>
+      <svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#332c40" stroke-width="3.5"><circle cx="29" cy="46" r="9" fill="#fb1414"/><circle cx="47" cy="46" r="9" fill="#ffcb05"/><circle cx="20" cy="61.5" r="9" fill="#5cab06"/><circle cx="38" cy="61.5" r="9" fill="#1c60d2"/><circle cx="56" cy="61.5" r="9" fill="#fb1414"/><circle cx="29" cy="77" r="9" fill="#ffcb05"/><circle cx="47" cy="77" r="9" fill="#5cab06"/>
+<circle cx="70" cy="29" r="9" fill="#1c60d2"/><circle cx="84" cy="18" r="9" fill="#fb1414"/></g>
+<path d="M80 40 L90 32 M64 15 L73 8" stroke="#b8a37a" stroke-width="3.5" stroke-linecap="round"/></svg>
       <span class="cnt">1개</span>
     </a>
   </div>

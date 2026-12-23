@@ -15,7 +15,8 @@
     { "key": "tetrispang", "name": "테트리스팡" },
     { "key": "parrot-poop", "name": "앵무새 똥 치우기" },
     { "key": "bread-shop", "name": "식빵 가게 (3D 데모)" },
-    { "key": "cliff-sprout", "name": "벼랑 끝 새싹" }
+    { "key": "cliff-sprout", "name": "벼랑 끝 새싹" },
+    { "key": "cell-ball", "name": "세포 볼" }
   ],
   "toolsTitle": "간단한 편집 유틸",
   "tools": [

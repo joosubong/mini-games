@@ -147,12 +147,22 @@ a.cat{grid-column:span 2;aspect-ratio:1;display:flex;flex-direction:column;align
 @media (max-width:480px){.sq .name{font-size:17px}.sub{font-size:12px}a.sq{padding:12px}.tag{font-size:12px;padding:2px 8px}}
 @media (prefers-reduced-motion:reduce){a.card{transition:none}}`;
 
+// 메인 화면에만 넣는 CSS: 701px 부터 카드를 한 줄에 4개씩, 마지막 줄은 가운데 (휴대폰은 위 CSS 그대로 2개씩)
+const INDEX_CSS = `@media (min-width:701px){
+main{max-width:1260px}
+.cats{grid-template-columns:repeat(8,minmax(0,1fr))}
+.cats a.cat:last-child:nth-child(odd){grid-column:span 2}
+.cats a.cat:last-child:nth-child(4n+1){grid-column:4/span 2}
+.cats a.cat:nth-last-child(2):nth-child(4n+1){grid-column:3/span 2}
+.cats a.cat:nth-last-child(3):nth-child(4n+1){grid-column:2/span 2}
+}`;
+
 // 아이폰 사파리는 user-scalable=no 를 무시해서, 두 손가락 확대를 직접 막는다 (두 번 톡 확대는 CSS touch-action 으로 막음)
 const NO_ZOOM = `(function(){var p=function(e){e.preventDefault()};['gesturestart','gesturechange','gestureend'].forEach(function(t){document.addEventListener(t,p,{passive:false})});` +
   `document.addEventListener('touchmove',function(e){if(e.touches.length>1)e.preventDefault()},{passive:false});})();`;
 
 // 페이지 머리 (base: 사이트 루트까지의 상대 경로)
-function head({ title, desc, canonical }) {
+function head({ title, desc, canonical, css }) {
   const parts = [
     '<!DOCTYPE html>',
     '<html lang="ko">',
@@ -171,7 +181,7 @@ function head({ title, desc, canonical }) {
     '<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">',
     // 광고: adsEnabled 가 true 이고 adsenseClient 가 있을 때만
     adsOn ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${esc(config.adsenseClient)}" crossorigin="anonymous"></script>` : '',
-    `<style>\n${CSS}\n</style>`,
+    `<style>\n${CSS}${css ? '\n' + css : ''}\n</style>`,
     '</head>',
   ];
   return parts.filter(Boolean).join('\n');
@@ -216,8 +226,8 @@ const topLink = base => `<a class="home" href="${base}">${esc(config.siteName)}<
 // 오른쪽 위 집 모양 홈 버튼 (메인 말고 모든 내용 페이지)
 const homeBtn = base => `<a class="homebtn" href="${base || './'}" aria-label="처음으로" title="처음으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10v9.5h5v-5h3v5h5V10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg></a>`;
 
-function page({ title, desc, canonical, base, body, mainClass, home = true }) {
-  return `${head({ title, desc, canonical })}
+function page({ title, desc, canonical, base, body, mainClass, css, home = true }) {
+  return `${head({ title, desc, canonical, css })}
 <body>
 <main${mainClass ? ` class="${mainClass}"` : ''}>
 ${home ? homeBtn(base) : ''}
@@ -292,6 +302,10 @@ const CAT_ICON = {
 <circle cx="49" cy="30" r="2.4" fill="#2a2018"/><circle cx="59" cy="30" r="2.4" fill="#2a2018"/>
 <path d="M49 37 Q54 41 59 37" stroke="#2a2018" stroke-width="2.2" fill="none" stroke-linecap="round"/>
 <path d="M8 28 H22 M4 42 H20 M10 56 H24" stroke="#7cc3ee" stroke-width="4" stroke-linecap="round"/>`,
+  // 알갱이가 뭉친 볼 + 날아오는 두 개짜리 세포
+  'cell-ball': `<g stroke="#332c40" stroke-width="3.5"><circle cx="29" cy="46" r="9" fill="#fb1414"/><circle cx="47" cy="46" r="9" fill="#ffcb05"/><circle cx="20" cy="61.5" r="9" fill="#5cab06"/><circle cx="38" cy="61.5" r="9" fill="#1c60d2"/><circle cx="56" cy="61.5" r="9" fill="#fb1414"/><circle cx="29" cy="77" r="9" fill="#ffcb05"/><circle cx="47" cy="77" r="9" fill="#5cab06"/>
+<circle cx="70" cy="29" r="9" fill="#1c60d2"/><circle cx="84" cy="18" r="9" fill="#fb1414"/></g>
+<path d="M80 40 L90 32 M64 15 L73 8" stroke="#b8a37a" stroke-width="3.5" stroke-linecap="round"/>`,
 };
 const catIcon = key => CAT_ICON[key] ? `<svg viewBox="0 0 100 100" aria-hidden="true">${CAT_ICON[key]}</svg>` : '';
 // 편집 유틸 그림
@@ -332,7 +346,7 @@ function card(g, layout, base = '') {
     </a>`;
 }
 
-// 메인: 큰 분류 카드 두 개씩 (위에 이름, 아래에 그림). 홀수면 마지막 카드는 가운데
+// 메인: 큰 분류 카드 PC 4개씩, 휴대폰 2개씩 (위에 이름, 아래에 그림). 마지막 줄이 모자라면 가운데
 function buildIndex() {
   const cards = categories.map(c => {
     const n = games.filter(g => g.category === c.key).length;
@@ -349,7 +363,7 @@ ${cards.join('\n')}
   </div>
 ${toolsHtml()}
 ${adSlot()}`;
-  write('index.html', page({ title: config.siteName, desc: config.lead, canonical: siteUrl, base: '', body, home: false }));
+  write('index.html', page({ title: config.siteName, desc: config.lead, canonical: siteUrl, base: '', body, css: INDEX_CSS, home: false }));
 }
 
 // 메인 아래쪽: 편집 유틸 카드 (분류 카드와 같은 모양)
